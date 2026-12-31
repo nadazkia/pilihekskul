@@ -826,48 +826,54 @@ body.app-theme-blue {
   word-break: break-word;
 }
 
-/* Thank You Card (Post-Selesai) */
-.card-thankyou {
+/* Closing Thank-You Card */
+.card-thanks {
   text-align: center;
-  padding: 32px 24px;
+  padding: 28px 24px;
 }
 
-.thankyou-icon {
-  width: 64px;
-  height: 64px;
+.thanks-icon {
+  width: 56px;
+  height: 56px;
   margin: 0 auto 14px;
   border-radius: 50%;
-  background: var(--ok-bg);
-  border: 2px solid var(--ok-border);
-  color: var(--ok-text);
-  display: inline-flex;
+  display: flex;
   align-items: center;
   justify-content: center;
+  font-size: 1.6rem;
+  font-weight: 800;
+  background: var(--ok-bg);
+  color: var(--ok-text);
+  border: 2px solid var(--ok-border);
 }
 
-.thankyou-title {
+.card-thanks h3 {
   margin: 0 0 8px;
-  font-size: 1.4rem;
-  font-weight: 800;
+  font-size: 1.35rem;
   color: var(--dqm-navy);
 }
 
-.thankyou-desc {
+.thanks-text {
   margin: 0 auto 16px;
-  max-width: 440px;
+  max-width: 460px;
+  color: var(--dqm-muted);
   font-size: 0.95rem;
-  color: var(--dqm-text);
+  line-height: 1.6;
 }
 
-.thankyou-contact {
-  display: inline-block;
-  margin: 0 auto 6px;
-  padding: 12px 18px;
+.thanks-contact {
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 12px 16px;
   border-radius: var(--radius-sm);
   background: var(--info-bg);
   border: 1px solid var(--info-border);
   color: var(--info-text);
   font-size: 0.92rem;
+}
+
+.thanks-contact strong {
+  color: var(--dqm-navy);
 }
 
 /* Print-only Letterhead */

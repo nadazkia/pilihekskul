@@ -325,6 +325,20 @@
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  function finishSelection() {
+    const heading = $("thanks-heading");
+    const studentName = state.selectedStudent && state.selectedStudent.nama;
+    if (heading) {
+      heading.textContent = studentName
+        ? `Terima kasih, ${studentName}!`
+        : "Terima kasih!";
+    }
+    state.selectedStudent = null;
+    state.chosenPagi = null;
+    state.chosenSiang = null;
+    goStep(4);
+  }
+
   function renderHeaderInfo(info) {
     const titleEl = $("app-title");
     if (titleEl && info.namaAplikasi) {
@@ -1121,16 +1135,17 @@
     if (btnCetak) btnCetak.addEventListener("click", () => window.print());
 
     const btnSelesai = $("btn-selesai");
-    if (btnSelesai) btnSelesai.addEventListener("click", () => goStep(4));
+    if (btnSelesai) btnSelesai.addEventListener("click", finishSelection);
 
-    const btnLihatBukti = $("btn-lihat-bukti");
-    if (btnLihatBukti) btnLihatBukti.addEventListener("click", () => goStep(3));
+    const btnKembaliAwal = $("btn-kembali-awal");
+    if (btnKembaliAwal) btnKembaliAwal.addEventListener("click", resetFormSiswa);
   }
 
   Object.assign(window, {
     goStep,
     resetFormSiswa,
     simpanPilihan,
+    finishSelection,
   });
 
   document.addEventListener("DOMContentLoaded", () => {

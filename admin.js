@@ -2,7 +2,8 @@
   "use strict";
 
   const API_URL = String(
-    window.API_BASE_URL ||
+    (typeof window !== "undefined" && window.API_BASE_URL) ||
+      (typeof API_BASE_URL !== "undefined" ? API_BASE_URL : "") ||
       (window.APP_CONFIG && window.APP_CONFIG.API_BASE_URL) ||
       (window.CONFIG && window.CONFIG.API_BASE_URL) ||
       "https://pilihekskul.nadazkia18.workers.dev",
@@ -31,16 +32,37 @@
     if (loader) loader.classList.toggle("hidden", !busy);
   }
 
-  function setLoginError(msg) {
-    const el = $("admin-login-err");
+  function setButtonLoading(btn, loading, loadingText, defaultText) {
+    if (!btn) return;
+    btn.disabled = loading;
+    btn.classList.toggle("is-loading", loading);
+    const spinner = btn.querySelector(".btn-spinner");
+    const textEl = btn.querySelector(".btn-text");
+    if (spinner) spinner.classList.toggle("hidden", !loading);
+    if (textEl) textEl.textContent = loading ? loadingText : defaultText;
+  }
+
+  function setAlert(id, msg, type = "err") {
+    const el = $(id);
     if (!el) return;
     if (!msg) {
       el.textContent = "";
       el.classList.add("hidden");
     } else {
+      el.className = `alert alert-${type}`;
       el.textContent = msg;
       el.classList.remove("hidden");
     }
+  }
+
+  function setLoginError(msg) {
+    setAlert("admin-login-err", msg, "err");
+  }
+
+  function formatDeadlineWib(raw) {
+    const val = String(raw || "").trim();
+    if (!val) return "";
+    return /\bWIB\b/i.test(val) ? val : `${val} WIB`;
   }
 
   function setToken(val) {
@@ -97,14 +119,15 @@
     const target = $(tabId);
     if (target) target.classList.remove("hidden");
 
-    document
-      .querySelectorAll(".tab-btn")
-      .forEach((b) => b.classList.remove("active"));
-    if (btn) {
-      btn.classList.add("active");
-    } else {
-      const match = document.querySelector(`.tab-btn[onclick*="${tabId}"]`);
-      if (match) match.classList.add("active");
+    document.querySelectorAll(".tab-btn").forEach((b) => {
+      b.classList.remove("active");
+      b.setAttribute("aria-selected", "false");
+    });
+    const activeBtn =
+      btn || document.querySelector(`.tab-btn[onclick*="${tabId}"]`);
+    if (activeBtn) {
+      activeBtn.classList.add("active");
+      activeBtn.setAttribute("aria-selected", "true");
     }
   }
 
@@ -114,19 +137,19 @@
     if (!grid) return;
 
     const cards = [
-      ["Total Siswa Aktif", s.totalSiswaAktif ?? 0],
-      ["Sudah Memilih", s.sudahMemilih ?? 0],
-      ["Belum Memilih", s.belumMemilih ?? 0],
-      ["Partisipasi", `${s.persenPartisipasi ?? 0}%`],
-      ["Pilihan Sesi Pagi", s.totalPagi ?? 0],
-      ["Pilihan Sesi Siang", s.totalSiang ?? 0],
+      ["Total Siswa Aktif", s.totalSiswaAktif ?? 0, "blue"],
+      ["Sudah Memilih", s.sudahMemilih ?? 0, "green"],
+      ["Belum Memilih", s.belumMemilih ?? 0, "yellow"],
+      ["Partisipasi", `${s.persenPartisipasi ?? 0}%`, "cyan"],
+      ["Pilihan Sesi Pagi", s.totalPagi ?? 0, "navy"],
+      ["Pilihan Sesi Siang", s.totalSiang ?? 0, "navy"],
     ];
 
     grid.innerHTML = cards
       .map(
-        ([label, val]) => `
-          <div class="card stat-card">
-            <div class="text-muted">${esc(label)}</div>
+        ([label, val, accent]) => `
+          <div class="stat-card stat-accent-${accent}">
+            <div class="stat-label">${esc(label)}</div>
             <div class="stat-value">${esc(val)}</div>
           </div>
         `,
@@ -136,6 +159,7 @@
 
   function renderRekap() {
     const tbody = $("tbody-rekap");
+    const countInfo = $("rekap-count-info");
     if (!tbody) return;
 
     const sesiFilter = String(
@@ -150,9 +174,13 @@
       return String(item.sesi || "").toUpperCase() === sesiFilter;
     });
 
+    if (countInfo) {
+      countInfo.textContent = `Menampilkan ${filtered.length} dari ${list.length} ekstrakurikuler`;
+    }
+
     if (!filtered.length) {
       tbody.innerHTML =
-        '<tr><td colspan="6">Belum ada data ekstrakurikuler.</td></tr>';
+        '<tr><td colspan="6" class="table-empty">Belum ada data ekstrakurikuler.</td></tr>';
       return;
     }
 
@@ -161,16 +189,37 @@
         const status = String(item.status || "AKTIF").toUpperCase();
         const isAktif = status === "AKTIF";
         const nextStatus = isAktif ? "NONAKTIF" : "AKTIF";
-        const id = esc(item.id || item.nama);
+        const rawId = item.id || item.nama || "";
+        const sesiLabel = String(item.sesi || "-").toUpperCase();
+        const sesiPill =
+          sesiLabel === "PAGI"
+            ? "pill-blue"
+            : sesiLabel === "SIANG"
+              ? "pill-cyan"
+              : "pill-yellow";
+        const pct = Math.max(0, Math.min(100, Number(item.persen ?? 0) || 0));
+
         return `
           <tr>
-            <td>${esc(item.nama)}</td>
-            <td>${esc(item.sesi || "-")}</td>
-            <td>${esc(item.jumlah ?? 0)}</td>
-            <td>${esc(item.persen ?? 0)}%</td>
-            <td><span class="status-pill ${isAktif ? "pill-green" : "pill-red"}">${esc(status)}</span></td>
-            <td>
-              <button type="button" class="btn btn-outline btn-sm" onclick="toggleEkskul('${id}', '${nextStatus}')">
+            <td class="cell-strong">${esc(item.nama)}</td>
+            <td><span class="status-pill ${sesiPill} pill-xs">${esc(sesiLabel)}</span></td>
+            <td class="col-num">${esc(item.jumlah ?? 0)}</td>
+            <td class="col-pct">
+              <div class="pct-wrap">
+                <div class="pct-bar" aria-hidden="true">
+                  <div class="pct-fill" style="width:${pct}%"></div>
+                </div>
+                <span class="pct-text">${esc(item.persen ?? 0)}%</span>
+              </div>
+            </td>
+            <td><span class="status-pill ${isAktif ? "pill-green" : "pill-red"} pill-xs">${esc(status)}</span></td>
+            <td class="col-action no-print">
+              <button
+                type="button"
+                class="btn btn-outline btn-sm btn-toggle-ekskul"
+                data-id="${esc(rawId)}"
+                data-next="${esc(nextStatus)}"
+              >
                 ${isAktif ? "Nonaktifkan" : "Aktifkan"}
               </button>
             </td>
@@ -182,6 +231,7 @@
 
   function renderSiswa() {
     const tbody = $("tbody-siswa");
+    const countInfo = $("siswa-count-info");
     if (!tbody) return;
 
     const q = String(
@@ -201,16 +251,20 @@
       if (statusFilter === "SUDAH" && !sudah) return false;
       if (statusFilter === "BELUM" && sudah) return false;
       if (!q) return true;
-      return [r.id, r.nama, r.kelas, r.pagi, r.siang].some((v) =>
+      return [r.nama, r.kelas, r.pagi, r.siang].some((v) =>
         String(v || "")
           .toLowerCase()
           .includes(q),
       );
     });
 
+    if (countInfo) {
+      countInfo.textContent = `Menampilkan ${filtered.length} dari ${rows.length} siswa`;
+    }
+
     if (!filtered.length) {
       tbody.innerHTML =
-        '<tr><td colspan="6">Tidak ada data siswa yang cocok.</td></tr>';
+        '<tr><td colspan="6" class="table-empty">Tidak ada data siswa yang cocok.</td></tr>';
       return;
     }
 
@@ -218,12 +272,16 @@
       .map(
         (r) => `
           <tr>
-            <td>${esc(r.nama)}</td>
-            <td>${esc(r.kelas)}</td>
-            <td>${r.sudahMemilih ? "Sudah" : "Belum"}</td>
+            <td class="cell-strong">${esc(r.nama)}</td>
+            <td>${esc(r.kelas || "-")}</td>
+            <td>
+              <span class="status-pill ${r.sudahMemilih ? "pill-green" : "pill-yellow"} pill-xs">
+                ${r.sudahMemilih ? "Sudah Memilih" : "Belum Memilih"}
+              </span>
+            </td>
             <td>${esc(r.pagi || "-")}</td>
             <td>${esc(r.siang || "-")}</td>
-            <td>${esc(r.waktu || r.timestamp || "-")}</td>
+            <td class="cell-nowrap">${esc(r.waktu || r.timestamp || "-")}</td>
           </tr>
         `,
       )
@@ -238,9 +296,6 @@
     if ($("set-koreksi") && p.FITUR_KOREKSI !== undefined) {
       $("set-koreksi").value = String(p.FITUR_KOREKSI).toUpperCase();
     }
-    if ($("set-mulai") && p.TANGGAL_MULAI !== undefined) {
-      $("set-mulai").value = p.TANGGAL_MULAI;
-    }
     if ($("set-selesai") && p.TANGGAL_SELESAI !== undefined) {
       $("set-selesai").value = p.TANGGAL_SELESAI;
     }
@@ -248,16 +303,28 @@
 
   function renderBadge(data) {
     const badge = $("admin-reg-badge");
-    if (!badge) return;
     const info = data.statusInfo || {};
+    const p = data.pengaturan || {};
     const isOpen =
-      String(
-        info.status || data.pengaturan?.STATUS_PENDAFTARAN || "",
-      ).toUpperCase() === "BUKA";
-    badge.textContent =
-      info.label || (isOpen ? "PENDAFTARAN BUKA" : "PENDAFTARAN TUTUP");
-    badge.classList.toggle("pill-green", isOpen);
-    badge.classList.toggle("pill-red", !isOpen);
+      String(info.status || p.STATUS_PENDAFTARAN || "").toUpperCase() === "BUKA";
+
+    if (badge) {
+      badge.textContent =
+        info.label || (isOpen ? "PENDAFTARAN BUKA" : "PENDAFTARAN TUTUP");
+      badge.className = `status-pill ${isOpen ? "pill-green" : "pill-red"}`;
+    }
+
+    const deadlineChip = $("admin-deadline-chip");
+    const deadlineVal = $("admin-deadline-val");
+    const formatted = formatDeadlineWib(p.TANGGAL_SELESAI);
+    if (deadlineChip && deadlineVal) {
+      if (formatted) {
+        deadlineVal.textContent = formatted;
+        deadlineChip.classList.remove("hidden");
+      } else {
+        deadlineChip.classList.add("hidden");
+      }
+    }
   }
 
   function renderDashboard(data) {
@@ -296,6 +363,7 @@
 
   async function adminLogin(pinOverride) {
     const input = $("admin-pin-input");
+    const btn = $("btn-admin-login");
     const pin = String(
       pinOverride !== undefined && typeof pinOverride !== "object"
         ? pinOverride
@@ -309,6 +377,7 @@
     }
 
     setLoginError("");
+    setButtonLoading(btn, true, "Memverifikasi...", "Masuk Dashboard");
     setBusy(true, "Memverifikasi PIN admin...");
     try {
       const res = await apiPost({ action: "admin_login", pin });
@@ -322,6 +391,7 @@
       return false;
     } finally {
       setBusy(false);
+      setButtonLoading(btn, false, "Memverifikasi...", "Masuk Dashboard");
     }
   }
 
@@ -329,6 +399,7 @@
     const prev = token;
     setToken("");
     dashData = null;
+    setAlert("setting-alert", "");
     setLoggedInView(false);
     if (prev) {
       try {
@@ -357,22 +428,33 @@
 
   async function savePengaturan() {
     if (!token) return;
+    const btn = $("btn-save-setting");
     const updates = {
       STATUS_PENDAFTARAN: $("set-status") ? $("set-status").value : "BUKA",
       FITUR_KOREKSI: $("set-koreksi") ? $("set-koreksi").value : "NONAKTIF",
-      TANGGAL_MULAI: $("set-mulai") ? $("set-mulai").value.trim() : "",
       TANGGAL_SELESAI: $("set-selesai") ? $("set-selesai").value.trim() : "",
     };
 
+    setAlert("setting-alert", "");
+    setButtonLoading(btn, true, "Menyimpan...", "Simpan Pengaturan");
     setBusy(true, "Menyimpan pengaturan...");
     try {
       const res = await apiPost({ action: "admin_settings", token, updates });
-      alert(res.message || "Pengaturan berhasil disimpan.");
+      setAlert(
+        "setting-alert",
+        res.message || "Pengaturan berhasil disimpan.",
+        "ok",
+      );
       await loadDashboard();
     } catch (err) {
-      alert(err.message || "Gagal menyimpan pengaturan.");
+      setAlert(
+        "setting-alert",
+        err.message || "Gagal menyimpan pengaturan.",
+        "err",
+      );
     } finally {
       setBusy(false);
+      setButtonLoading(btn, false, "Menyimpan...", "Simpan Pengaturan");
     }
   }
 
@@ -387,6 +469,14 @@
     } finally {
       setBusy(false);
     }
+  }
+
+  function printAdminReport() {
+    const ts = $("print-timestamp");
+    if (ts) {
+      ts.textContent = `${new Date().toLocaleString("id-ID")} WIB`;
+    }
+    window.print();
   }
 
   function downloadCsv(filename, headers, rows) {
@@ -458,6 +548,7 @@
     renderRekap,
     renderSiswa,
     exportCsv,
+    printAdminReport,
   });
 
   document.addEventListener("DOMContentLoaded", () => {
@@ -466,6 +557,15 @@
       form.addEventListener("submit", (e) => {
         e.preventDefault();
         adminLogin();
+      });
+    }
+
+    const tbodyRekap = $("tbody-rekap");
+    if (tbodyRekap) {
+      tbodyRekap.addEventListener("click", (e) => {
+        const btn = e.target.closest(".btn-toggle-ekskul");
+        if (!btn) return;
+        toggleEkskul(btn.dataset.id, btn.dataset.next);
       });
     }
 

@@ -5,24 +5,26 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Panel Admin — Pemilihan Ekskul SMPIT DQM</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 
-<body class="admin-theme-blue">
-  <div id="global-loader" class="loader-overlay hidden">
+<body class="app-theme-blue">
+  <div id="global-loader" class="loader-overlay hidden" role="status" aria-live="polite">
     <div class="spinner"></div>
     <p id="loader-text">Memproses...</p>
   </div>
 
   <div class="container admin-container">
-    <header class="hero admin-hero">
-      <div class="admin-brand">
-        <div class="admin-logo-wrap">
-          <img src="SMPIT DQM - Copy.png" alt="Logo SMPIT Darul Qur-an Mulia" class="admin-logo">
+    <header class="hero">
+      <div class="brand-row">
+        <div class="logo-wrap">
+          <img src="SMPIT DQM - Copy.png" alt="Logo SMPIT Darul Qur-an Mulia" class="brand-logo">
         </div>
-        <div class="admin-brand-text">
+        <div class="brand-text">
           <div class="badge">PANEL ADMIN</div>
           <h1>Dashboard Pemilihan Ekstrakurikuler</h1>
           <h2>SMPIT Darul Qur-an Mulia</h2>
@@ -30,57 +32,89 @@
       </div>
     </header>
 
+    <div class="print-letterhead">
+      <div class="logo-wrap logo-wrap-print">
+        <img src="SMPIT DQM - Copy.png" alt="Logo SMPIT Darul Qur-an Mulia" class="brand-logo">
+      </div>
+      <div>
+        <div class="print-title">Laporan Pemilihan Ekstrakurikuler</div>
+        <div class="print-subtitle">SMPIT Darul Qur-an Mulia &bull; Dicetak: <span id="print-timestamp">-</span></div>
+      </div>
+    </div>
+
     <form id="admin-login-card" class="card admin-login-card">
-      <h3 style="margin-bottom:8px;">Masuk Admin</h3>
-      <p class="text-muted" style="margin-bottom:12px;">Masukkan PIN untuk mengelola data dan deadline pemilihan ekskul.
-      </p>
-      <input id="admin-pin-input" class="input" type="password" placeholder="Masukkan PIN Admin"
-        autocomplete="current-password">
-      <div id="admin-login-err" class="alert alert-err hidden" style="margin-top:10px;"></div>
+      <div class="card-head">
+        <h3>Masuk Admin</h3>
+        <p class="text-muted">Masukkan PIN untuk mengelola data, rekapitulasi, dan deadline pemilihan ekskul.</p>
+      </div>
+      <div class="form-group">
+        <label class="field-label" for="admin-pin-input">PIN Admin</label>
+        <input id="admin-pin-input" class="input" type="password" placeholder="Masukkan PIN Admin"
+          autocomplete="current-password">
+      </div>
+      <div id="admin-login-err" class="alert alert-err hidden" role="alert"></div>
       <div class="btn-row">
-        <button type="submit" class="btn btn-primary">MASUK</button>
+        <button id="btn-admin-login" type="submit" class="btn btn-primary btn-block">
+          <span class="btn-spinner hidden" aria-hidden="true"></span>
+          <span class="btn-text">Masuk Dashboard</span>
+        </button>
       </div>
     </form>
 
     <div id="admin-app" class="hidden">
-      <div class="admin-topbar">
-        <span id="admin-reg-badge" class="status-pill pill-green">STATUS</span>
+      <div class="info-topbar">
+        <div class="topbar-meta">
+          <span id="admin-reg-badge" class="status-pill pill-blue">STATUS</span>
+          <span id="admin-deadline-chip" class="deadline-chip hidden">
+            <span class="deadline-label">Deadline (WIB):</span>
+            <strong id="admin-deadline-val">-</strong>
+          </span>
+        </div>
         <div class="admin-actions">
           <button type="button" class="btn btn-outline btn-sm" onclick="loadDashboard()">Muat Ulang</button>
           <button type="button" class="btn btn-danger btn-sm" onclick="adminDoLogout()">Keluar</button>
         </div>
       </div>
 
-      <div class="tabs admin-tabs">
-        <button type="button" class="tab-btn active" onclick="showTab('tab-stat', this)">Statistik</button>
-        <button type="button" class="tab-btn" onclick="showTab('tab-rekap', this)">Rekap Ekskul</button>
-        <button type="button" class="tab-btn" onclick="showTab('tab-siswa', this)">Data Siswa</button>
-        <button type="button" class="tab-btn" onclick="showTab('tab-setting', this)">Pengaturan</button>
+      <div class="tabs admin-tabs" role="tablist" aria-label="Menu Admin">
+        <button type="button" class="tab-btn active" role="tab" aria-selected="true"
+          onclick="showTab('tab-stat', this)">Statistik</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false"
+          onclick="showTab('tab-rekap', this)">Rekap Ekskul</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false"
+          onclick="showTab('tab-siswa', this)">Data Siswa</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false"
+          onclick="showTab('tab-setting', this)">Pengaturan</button>
       </div>
 
-      <div id="tab-stat" class="admin-tab">
+      <div id="tab-stat" class="admin-tab" role="tabpanel">
         <div id="stats-grid" class="stats-grid"></div>
         <div class="card">
-          <h4 style="margin-bottom:10px;">Aksi Cepat &amp; Ekspor</h4>
-          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          <div class="admin-section-head">
+            <h4>Aksi Cepat &amp; Ekspor Data</h4>
+          </div>
+          <div class="quick-actions-grid">
             <button type="button" class="btn btn-primary btn-sm" onclick="exportCsv('rekap')">Unduh CSV Rekap</button>
             <button type="button" class="btn btn-primary btn-sm" onclick="exportCsv('belum')">Unduh CSV Belum
               Memilih</button>
             <button type="button" class="btn btn-outline btn-sm" onclick="exportCsv('semua')">Unduh CSV Semua
               Siswa</button>
             <button type="button" class="btn btn-outline btn-sm" onclick="doBackup()">Backup Spreadsheet</button>
-            <button type="button" class="btn btn-outline btn-sm" onclick="window.print()">Cetak Laporan</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="printAdminReport()">Cetak Laporan</button>
           </div>
         </div>
       </div>
 
-      <div id="tab-rekap" class="admin-tab hidden card">
+      <div id="tab-rekap" class="admin-tab hidden card" role="tabpanel">
         <div class="admin-section-head">
-          <h4>Rekapitulasi Ekstrakurikuler</h4>
-          <select id="filter-sesi" class="input" style="width:auto;padding:6px 10px;" onchange="renderRekap()">
+          <div>
+            <h4>Rekapitulasi Ekstrakurikuler</h4>
+            <p id="rekap-count-info" class="text-muted table-caption">Menampilkan 0 ekstrakurikuler</p>
+          </div>
+          <select id="filter-sesi" class="input input-inline" onchange="renderRekap()" aria-label="Filter sesi ekskul">
             <option value="">Semua Sesi</option>
-            <option value="PAGI">Pagi</option>
-            <option value="SIANG">Siang</option>
+            <option value="PAGI">Sesi Pagi</option>
+            <option value="SIANG">Sesi Siang</option>
           </select>
         </div>
         <div class="table-wrap">
@@ -89,10 +123,10 @@
               <tr>
                 <th>Nama Ekskul</th>
                 <th>Sesi</th>
-                <th>Pendaftar</th>
-                <th>%</th>
+                <th class="col-num">Pendaftar</th>
+                <th class="col-pct">%</th>
                 <th>Status</th>
-                <th>Aksi</th>
+                <th class="col-action no-print">Aksi</th>
               </tr>
             </thead>
             <tbody id="tbody-rekap"></tbody>
@@ -100,11 +134,18 @@
         </div>
       </div>
 
-      <div id="tab-siswa" class="admin-tab hidden card">
-        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-          <input id="admin-search-siswa" class="input" style="flex:1;min-width:160px;" placeholder="Cari nama/kelas..."
-            oninput="renderSiswa()">
-          <select id="admin-filter-status" class="input" style="width:auto;" onchange="renderSiswa()">
+      <div id="tab-siswa" class="admin-tab hidden card" role="tabpanel">
+        <div class="admin-section-head">
+          <div>
+            <h4>Data Pilihan Siswa</h4>
+            <p id="siswa-count-info" class="text-muted table-caption">Menampilkan 0 siswa</p>
+          </div>
+        </div>
+        <div class="filter-bar no-print">
+          <input id="admin-search-siswa" class="input filter-search" type="search"
+            placeholder="Cari nama, kelas, atau ekskul..." oninput="renderSiswa()" aria-label="Cari data siswa">
+          <select id="admin-filter-status" class="input input-inline" onchange="renderSiswa()"
+            aria-label="Filter status memilih">
             <option value="">Semua Status</option>
             <option value="SUDAH">Sudah Memilih</option>
             <option value="BELUM">Belum Memilih</option>
@@ -114,12 +155,12 @@
           <table>
             <thead>
               <tr>
-                <th>Nama</th>
+                <th>Nama Siswa</th>
                 <th>Kelas</th>
                 <th>Status</th>
-                <th>Pagi</th>
-                <th>Siang</th>
-                <th>Deadline</th>
+                <th>Sesi Pagi</th>
+                <th>Sesi Siang</th>
+                <th>Waktu Pilih</th>
               </tr>
             </thead>
             <tbody id="tbody-siswa"></tbody>
@@ -127,31 +168,45 @@
         </div>
       </div>
 
-      <div id="tab-setting" class="admin-tab hidden card">
-        <h4 style="margin-bottom:10px;">Pengaturan Periode &amp; Ganti Pilihan</h4>
-        <div style="display:grid;gap:12px;max-width:480px;">
-          <div>
-            <label class="text-muted">Status Manual</label>
+      <div id="tab-setting" class="admin-tab hidden card" role="tabpanel">
+        <div class="card-head">
+          <h4>Pengaturan Pendaftaran</h4>
+          <p class="text-muted">Atur status pendaftaran, izin ganti pilihan, dan deadline pendaftaran (WIB).</p>
+        </div>
+        <div class="settings-form">
+          <div class="form-group">
+            <label class="field-label" for="set-status">Status Pendaftaran (STATUS_PENDAFTARAN)</label>
             <select id="set-status" class="input">
               <option value="BUKA">BUKA</option>
               <option value="TUTUP">TUTUP</option>
             </select>
           </div>
-          <div>
-            <label class="text-muted">Izinkan Siswa Ganti Pilihan (FITUR_KOREKSI)</label>
+          <div class="form-group">
+            <label class="field-label" for="set-koreksi">Izinkan Siswa Ganti Pilihan (FITUR_KOREKSI)</label>
             <select id="set-koreksi" class="input">
               <option value="AKTIF">AKTIF (Boleh Ganti)</option>
               <option value="NONAKTIF">NONAKTIF (Terkunci)</option>
             </select>
           </div>
-          <div>
-            <label class="text-muted">Deadline Pendaftaran (WIB)</label>
+          <div class="form-group">
+            <label class="field-label" for="set-selesai">Deadline Pendaftaran (WIB) (TANGGAL_SELESAI)</label>
             <input id="set-selesai" class="input" type="text" placeholder="Contoh: 15 Jan 2027 15:00 WIB">
+            <p class="field-hint">Hanya batas akhir (deadline) yang ditampilkan di halaman siswa.</p>
           </div>
-          <button type="button" class="btn btn-primary" onclick="savePengaturan()">SIMPAN PENGATURAN</button>
+          <div id="setting-alert" class="alert hidden" role="status" aria-live="polite"></div>
+          <div class="btn-row">
+            <button id="btn-save-setting" type="button" class="btn btn-primary" onclick="savePengaturan()">
+              <span class="btn-spinner hidden" aria-hidden="true"></span>
+              <span class="btn-text">Simpan Pengaturan</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>
+
+    <footer class="site-footer">
+      <a href="index.html" class="footer-link">&larr; Kembali ke Portal Santri</a>
+    </footer>
   </div>
 
   <script src="config.js"></script>

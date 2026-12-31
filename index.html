@@ -5,107 +5,199 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Pemilihan Ekstrakurikuler — SMPIT Darul Qur-an Mulia</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 
-<body class="admin-theme-blue">
-  <div id="global-loader" class="loader-overlay hidden">
+<body class="app-theme-blue">
+  <div id="global-loader" class="loader-overlay hidden" role="status" aria-live="polite">
     <div class="spinner"></div>
     <p id="loader-text">Memproses...</p>
   </div>
 
   <div class="container">
-    <header class="hero admin-hero">
-      <div class="admin-brand">
-        <div class="admin-logo-wrap">
-          <img src="SMPIT DQM - Copy.png" alt="Logo SMPIT Darul Qur-an Mulia" class="admin-logo">
+    <header class="hero">
+      <div class="brand-row">
+        <div class="logo-wrap">
+          <img src="SMPIT DQM - Copy.png" alt="Logo SMPIT Darul Qur-an Mulia" class="brand-logo">
         </div>
-        <div class="admin-brand-text">
+        <div class="brand-text">
           <div class="badge">PORTAL SANTRI</div>
-          <h1>Pemilihan Ekstrakurikuler</h1>
+          <h1 id="app-title">Pemilihan Ekstrakurikuler</h1>
           <h2>SMPIT Darul Qur-an Mulia</h2>
         </div>
       </div>
     </header>
 
-    <div class="admin-topbar" style="margin-top:14px;">
-      <span id="reg-status-badge" class="status-pill pill-green">MEMUAT STATUS...</span>
-      <span id="deadline-info" class="text-muted">Deadline: -</span>
+    <div class="info-topbar">
+      <span id="reg-status-badge" class="status-pill pill-blue">MEMUAT STATUS...</span>
+      <span id="deadline-info" class="deadline-chip hidden">
+        <span class="deadline-label">Deadline Pendaftaran (WIB):</span>
+        <strong id="deadline-value">-</strong>
+      </span>
     </div>
 
-    <section id="step-verifikasi" class="card" style="max-width:520px;margin:0 auto;">
-      <h3 style="margin-bottom:6px;">Verifikasi Data Siswa</h3>
-      <p class="text-muted" style="margin-bottom:14px;">Masukkan ID Siswa / NIS dan kode verifikasi untuk memulai
-        pemilihan.</p>
+    <nav class="stepper" aria-label="Tahapan pemilihan ekstrakurikuler">
+      <div id="stepper-item-1" class="stepper-item active" data-step="1">
+        <span class="stepper-circle">1</span>
+        <span class="stepper-label">Pilih Nama</span>
+      </div>
+      <div class="stepper-line" aria-hidden="true"></div>
+      <div id="stepper-item-2" class="stepper-item" data-step="2">
+        <span class="stepper-circle">2</span>
+        <span class="stepper-label">Pilih Ekskul</span>
+      </div>
+      <div class="stepper-line" aria-hidden="true"></div>
+      <div id="stepper-item-3" class="stepper-item" data-step="3">
+        <span class="stepper-circle">3</span>
+        <span class="stepper-label">Bukti</span>
+      </div>
+    </nav>
 
-      <div style="display:grid;gap:12px;">
+    <!-- LANGKAH 1: PILIH NAMA SISWA -->
+    <section id="step-nama" class="card card-narrow">
+      <div class="card-head">
+        <h3>Pilih Nama Siswa</h3>
+        <p class="text-muted">Cari dan pilih nama Anda dari daftar siswa yang tersedia.</p>
+      </div>
+
+      <div id="closed-alert" class="alert alert-err hidden" role="alert"></div>
+
+      <div class="rules-box">
+        <p class="rules-title">Ketentuan singkat:</p>
+        <ul class="rules-list">
+          <li>Pilih minimal <strong>1</strong> dan maksimal <strong>2</strong> ekstrakurikuler (maks. 1 per sesi).</li>
+          <li id="rule-correction">Status ganti pilihan mengikuti pengaturan pendaftaran.</li>
+        </ul>
+      </div>
+
+      <div class="form-group">
+        <label class="field-label" for="student-search-input">Nama Lengkap Siswa</label>
+        <div class="combobox" id="student-combobox">
+          <div class="combobox-input-wrap">
+            <svg class="combobox-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+              stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input id="student-search-input" class="input combobox-input" type="text"
+              placeholder="Ketik minimal 2 huruf nama atau kelas..." autocomplete="off" role="combobox"
+              aria-autocomplete="list" aria-expanded="false" aria-controls="student-dropdown">
+            <button id="btn-clear-search" type="button" class="combobox-clear hidden"
+              aria-label="Hapus pencarian">&times;</button>
+          </div>
+          <div id="student-dropdown" class="combobox-dropdown hidden" role="listbox" aria-label="Daftar siswa"></div>
+        </div>
+        <p id="search-helper" class="field-hint">Tampilan kelas muncul sebagai info pendukung bila tersedia.</p>
+      </div>
+
+      <div id="nama-alert" class="alert hidden" role="alert"></div>
+
+      <div id="selected-student-preview" class="selected-student-card hidden">
         <div>
-          <label class="text-muted" for="siswa-id">ID Siswa</label>
-          <input id="siswa-id" class="input" type="text" placeholder="Contoh: 7A01" autocomplete="username">
+          <div id="preview-student-name" class="selected-student-name">-</div>
+          <div id="preview-student-class" class="text-muted">-</div>
         </div>
-        <div>
-          <label class="text-muted" for="siswa-kode">Kode Verifikasi</label>
-          <input id="siswa-kode" class="input" type="password" placeholder="Masukkan kode verifikasi"
-            autocomplete="current-password">
-        </div>
-        <div id="verifikasi-err" class="alert alert-err hidden"></div>
-        <div class="btn-row">
-          <button id="btn-verifikasi" type="button" class="btn btn-primary"
-            onclick="verifikasiSiswa()">LANJUTKAN</button>
-        </div>
+        <button id="btn-lanjut-pilih" type="button" class="btn btn-primary btn-sm">Lanjut Pilih Ekskul &rarr;</button>
       </div>
     </section>
 
-    <section id="step-pilihan" class="card hidden" style="max-width:680px;margin:0 auto;">
-      <div
-        style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+    <!-- LANGKAH 2: PILIH EKSKUL -->
+    <section id="step-pilihan" class="card hidden">
+      <div class="student-banner">
         <div>
-          <h3 id="siswa-nama" style="margin-bottom:4px;">Nama Siswa</h3>
-          <div id="siswa-meta" class="text-muted">Kelas • ID</div>
+          <span class="student-banner-eyebrow">Siswa Terpilih</span>
+          <h3 id="siswa-nama" class="student-banner-name">Nama Siswa</h3>
+          <div id="siswa-meta" class="text-muted">Kelas -</div>
         </div>
-        <button type="button" class="btn btn-outline btn-sm" onclick="resetFormSiswa()">Ganti Akun</button>
+        <button id="btn-ganti-nama" type="button" class="btn btn-outline btn-sm">Ganti Nama</button>
       </div>
 
-      <div style="display:grid;gap:12px;">
-        <div>
-          <label class="text-muted" for="select-pagi">Pilihan Sesi Pagi</label>
-          <select id="select-pagi" class="input">
-            <option value="">-- Pilih Ekskul Sesi Pagi --</option>
-          </select>
+      <div id="existing-choice-banner" class="alert alert-warn hidden"></div>
+
+      <div id="counter-indicator" class="selection-summary-bar" role="status" aria-live="polite">
+        <span id="counter-text">Pilihan saat ini: <strong>0</strong> dari maks. 2 (Wajib min. 1)</span>
+        <span id="counter-chips" class="selection-chips"></span>
+      </div>
+
+      <div class="session-block">
+        <div class="session-head">
+          <h4>Sesi Pagi</h4>
+          <span id="label-jam-pagi" class="session-tag">Pilih maksimal 1</span>
         </div>
-        <div>
-          <label class="text-muted" for="select-siang">Pilihan Sesi Siang</label>
-          <select id="select-siang" class="input">
-            <option value="">-- Pilih Ekskul Sesi Siang --</option>
-          </select>
+        <div id="grid-pagi" class="ekskul-grid" role="group" aria-label="Daftar ekstrakurikuler Sesi Pagi"></div>
+      </div>
+
+      <div class="session-block">
+        <div class="session-head">
+          <h4>Sesi Siang</h4>
+          <span id="label-jam-siang" class="session-tag">Pilih maksimal 1</span>
         </div>
-        <div id="pilihan-alert" class="alert hidden"></div>
-        <div class="btn-row">
-          <button id="btn-simpan-pilihan" type="button" class="btn btn-primary" onclick="simpanPilihan()">SIMPAN
-            PILIHAN</button>
+        <div id="grid-siang" class="ekskul-grid" role="group" aria-label="Daftar ekstrakurikuler Sesi Siang"></div>
+      </div>
+
+      <div id="conflict-alert" class="alert alert-err hidden" role="alert"></div>
+      <div id="pilihan-alert" class="alert alert-err hidden" role="alert"></div>
+
+      <div class="confirm-inline-box">
+        <div class="confirm-inline-title">Ringkasan Pilihan Anda</div>
+        <div class="confirm-inline-grid">
+          <div class="confirm-inline-item">
+            <span class="confirm-inline-label">Sesi Pagi</span>
+            <strong id="summary-pagi">Tidak memilih</strong>
+          </div>
+          <div class="confirm-inline-item">
+            <span class="confirm-inline-label">Sesi Siang</span>
+            <strong id="summary-siang">Tidak memilih</strong>
+          </div>
         </div>
+      </div>
+
+      <div class="btn-row btn-row-between">
+        <button id="btn-kembali-nama" type="button" class="btn btn-outline">&larr; Kembali</button>
+        <button id="btn-simpan-pilihan" type="button" class="btn btn-primary btn-lg">
+          <span class="btn-spinner hidden" aria-hidden="true"></span>
+          <span class="btn-text">Simpan Pilihan</span>
+        </button>
       </div>
     </section>
 
-    <section id="step-bukti" class="card hidden" style="max-width:560px;margin:0 auto;">
-      <h3 style="margin-bottom:6px;">Bukti Pemilihan Tersimpan</h3>
-      <p class="text-muted" style="margin-bottom:12px;">Simpan ringkasan pilihan berikut sebagai arsip.</p>
-      <div id="bukti-ringkasan" style="display:grid;gap:8px;margin-bottom:14px;"></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button type="button" class="btn btn-outline btn-sm" onclick="window.print()">Cetak Bukti</button>
-        <button type="button" class="btn btn-primary btn-sm" onclick="resetFormSiswa()">Selesai</button>
+    <!-- LANGKAH 3: BUKTI PEMILIHAN -->
+    <section id="step-bukti" class="card card-receipt hidden">
+      <div class="print-letterhead">
+        <div class="logo-wrap logo-wrap-print">
+          <img src="SMPIT DQM - Copy.png" alt="Logo SMPIT Darul Qur-an Mulia" class="brand-logo">
+        </div>
+        <div>
+          <div class="print-title">Bukti Pemilihan Ekstrakurikuler</div>
+          <div class="print-subtitle">SMPIT Darul Qur-an Mulia</div>
+        </div>
+      </div>
+
+      <div class="receipt-head">
+        <span id="bukti-badge" class="status-pill pill-green">BERHASIL DISIMPAN</span>
+        <h3 id="done-heading">Terima kasih, pilihan Anda telah tercatat!</h3>
+        <p class="text-muted">Simpan atau cetak kartu bukti berikut sebagai arsip pendaftaran.</p>
+      </div>
+
+      <div id="bukti-ringkasan" class="receipt-grid"></div>
+
+      <div class="btn-row btn-row-center">
+        <button id="btn-cetak-bukti" type="button" class="btn btn-outline">Cetak Bukti</button>
+        <button id="btn-selesai" type="button" class="btn btn-primary">Selesai / Pilih Siswa Lain</button>
       </div>
     </section>
 
-    <footer style="text-align:center;margin-top:20px;">
-      <a href="admin.html" class="text-muted">Panel Admin</a>
+    <footer class="site-footer">
+      <a href="admin.html" class="footer-link">Panel Admin</a>
     </footer>
   </div>
 
   <script src="config.js"></script>
-  <script src="app.js"></script>
+  <script src="student.js"></script>
 </body>
 
 </html>

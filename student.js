@@ -1,194 +1,884 @@
-let appInfo = null;
-let selectedStudent = null;
-let chosenPagi = null;
-let chosenSiang = null;
-let searchTimer = null;
+(() => {
+  "use strict";
 
-function showLoader(msg) {
-  document.getElementById('loader-text').textContent = msg || 'Memproses...';
-  document.getElementById('global-loader').classList.remove('hidden');
-}
-function hideLoader() { document.getElementById('global-loader').classList.add('hidden'); }
-function escapeHtml(str) {
-  return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
-}
+  const BASE_API_URL = String(
+    (typeof window !== "undefined" && window.API_BASE_URL) ||
+      (typeof API_BASE_URL !== "undefined" ? API_BASE_URL : "") ||
+      (window.APP_CONFIG && window.APP_CONFIG.API_BASE_URL) ||
+      (window.CONFIG && window.CONFIG.API_BASE_URL) ||
+      "https://pilihekskul.nadazkia18.workers.dev",
+  )
+    .trim()
+    .replace(/\/+$/, "");
 
-async function apiGet(params) {
-  const qs = new URLSearchParams(params).toString();
-  const res = await fetch(`${API_BASE_URL}?${qs}`);
-  return res.json();
-}
-async function apiPost(body) {
-  const res = await fetch(API_BASE_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify(body)
-  });
-  return res.json();
-}
+  const state = {
+    appInfo: null,
+    selectedStudent: null,
+    chosenPagi: null,
+    chosenSiang: null,
+    searchResults: [],
+    activeIndex: -1,
+    searchTimer: null,
+    searchSeq: 0,
+    submitting: false,
+    currentStep: 1,
+  };
 
-document.addEventListener('DOMContentLoaded', async () => {
-  showLoader('Memuat informasi pendaftaran...');
-  try {
-    const json = await apiGet({ action: 'info' });
-    hideLoader();
-    if (!json.ok) throw new Error(json.message);
-    appInfo = json.data;
-    document.getElementById('app-title').textContent = (appInfo.namaAplikasi + ' ' + appInfo.semester).toUpperCase();
-    document.getElementById('app-period').textContent = `TA ${appInfo.tahunAjaran} • ${appInfo.tanggalMulai} s.d. ${appInfo.tanggalSelesai} WIB`;
-    document.getElementById('rule-correction').textContent = appInfo.bolehGanti
-      ? 'Siswa diizinkan mengganti pilihan selama periode pendaftaran dibuka.'
-      : 'Pilihan hanya dapat dikirim 1 kali dan terkunci setelah terkirim.';
-    document.getElementById('app-status-badge').textContent = 'STATUS: ' + appInfo.status.label;
-    if (!appInfo.status.isOpen) {
-      document.getElementById('btn-start').disabled = true;
-      const m = document.getElementById('home-closed-msg');
-      m.textContent = appInfo.status.reason;
-      m.classList.remove('hidden');
-    }
-    renderEkskulCards();
-  } catch (e) {
-    hideLoader();
-    alert('Gagal memuat data dari server API.');
+  const $ = (id) => document.getElementById(id);
+
+  function escapeHtml(str) {
+    return String(str ?? "").replace(
+      /[&<>"']/g,
+      (m) =>
+        ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;",
+        })[m],
+    );
   }
-});
 
-function goStep(step) {
-  ['home', 'identity', 'select', 'confirm', 'done'].forEach(s => {
-    document.getElementById('step-' + s).classList.add('hidden');
-  });
-  document.getElementById('step-' + step).classList.remove('hidden');
-}
+  function showLoader(msg = "Memproses...") {
+    const label = $("loader-text");
+    const overlay = $("global-loader");
+    if (label) label.textContent = msg;
+    if (overlay) overlay.classList.remove("hidden");
+  }
 
-function debouncedSearch() {
-  clearTimeout(searchTimer);
-  searchTimer = setTimeout(doSearchStudents, 300);
-}
+  function hideLoader() {
+    const overlay = $("global-loader");
+    if (overlay) overlay.classList.add("hidden");
+  }
 
-async function doSearchStudents() {
-  const q = document.getElementById('search-input').value.trim();
-  const box = document.getElementById('search-results');
-  if (q.length < 2) { box.innerHTML = ''; return; }
-  box.innerHTML = '<p class="text-muted">Mencari...</p>';
-  try {
-    const res = await apiGet({ action: 'search', q });
-    if (!res.results || res.results.length === 0) {
-      box.innerHTML = '<p class="text-muted">Nama/kelas tidak ditemukan.</p>';
+  function setButtonLoading(btn, loading, loadingText, defaultText) {
+    if (!btn) return;
+    btn.disabled = loading;
+    btn.classList.toggle("is-loading", loading);
+    const spinner = btn.querySelector(".btn-spinner");
+    const textEl = btn.querySelector(".btn-text");
+    if (spinner) spinner.classList.toggle("hidden", !loading);
+    if (textEl) textEl.textContent = loading ? loadingText : defaultText;
+  }
+
+  function showAlert(id, message, type = "err") {
+    const el = $(id);
+    if (!el) return;
+    if (!message) {
+      el.innerHTML = "";
+      el.classList.add("hidden");
       return;
     }
-    box.innerHTML = res.results.map(s => {
-      let pill = '<span class="status-pill pill-green">Pilih</span>';
-      if (s.sudahMemilih) {
-        pill = s.bolehGanti
-          ? '<span class="status-pill pill-amber">Ganti Pilihan</span>'
-          : '<span class="status-pill pill-amber">Sudah Memilih</span>';
-      }
-      return `<div class="student-item" onclick='pickStudent(${JSON.stringify(s).replace(/'/g, "&#39;")})'>
-        <div><strong>${escapeHtml(s.nama)}</strong><div class="text-muted">Kelas ${escapeHtml(s.kelas)}</div></div>
-        ${pill}
-      </div>`;
-    }).join('');
-  } catch (e) {
-    box.innerHTML = '<p class="text-muted">Gagal mencari data. Coba lagi.</p>';
+    el.className = `alert alert-${type}`;
+    el.innerHTML = message;
+    el.classList.remove("hidden");
   }
-}
 
-function pickStudent(s) {
-  if (s.sudahMemilih && !s.bolehGanti) {
-    alert(`Anda (${s.nama}) sudah pernah memilih.
-Pagi: ${s.infoPilihan.pagi || '-'}
-Siang: ${s.infoPilihan.siang || '-'}`);
-    return;
+  function formatDeadlineWib(raw) {
+    const val = String(raw || "").trim();
+    if (!val) return "";
+    return /\bWIB\b/i.test(val) ? val : `${val} WIB`;
   }
-  selectedStudent = s;
-  chosenPagi = null;
-  chosenSiang = null;
-  if (s.sudahMemilih && s.infoPilihan && appInfo) {
-    if (s.infoPilihan.idPagi) chosenPagi = appInfo.ekskulPagi.find(e => e.id === s.infoPilihan.idPagi) || null;
-    if (s.infoPilihan.idSiang) chosenSiang = appInfo.ekskulSiang.find(e => e.id === s.infoPilihan.idSiang) || null;
-    const b = document.getElementById('existing-choice-banner');
-    b.innerHTML = `<strong>Mode Ganti Pilihan:</strong> Sebelumnya — Pagi: <b>${escapeHtml(s.infoPilihan.pagi || '-')}</b>, Siang: <b>${escapeHtml(s.infoPilihan.siang || '-')}</b>.`;
-    b.classList.remove('hidden');
-  } else {
-    document.getElementById('existing-choice-banner').classList.add('hidden');
+
+  async function apiGet(params) {
+    const qs = new URLSearchParams(params).toString();
+    const res = await fetch(`${BASE_API_URL}?${qs}`);
+    const raw = await res.text();
+    let data;
+    try {
+      data = JSON.parse(raw);
+    } catch (_) {
+      throw new Error(`Respons server tidak valid (HTTP ${res.status}).`);
+    }
+    if (!res.ok) {
+      throw new Error(
+        (data && data.message) || `Permintaan gagal (HTTP ${res.status}).`,
+      );
+    }
+    return data;
   }
-  document.getElementById('selected-student-label').textContent = `Siswa: ${s.nama} — Kelas ${s.kelas}`;
-  renderEkskulCards();
-  updateCounter();
-  goStep('select');
-}
 
-function renderEkskulCards() {
-  if (!appInfo) return;
-  document.getElementById('grid-pagi').innerHTML = appInfo.ekskulPagi.map(e =>
-    `<div class="ekskul-card ${chosenPagi && chosenPagi.id === e.id ? 'selected' : ''}" onclick='toggleEkskul("PAGI", ${JSON.stringify(e)})'>
-      <div class="title">${escapeHtml(e.nama)}</div><div class="time">${escapeHtml(e.jam)}</div>
-    </div>`
-  ).join('');
-  document.getElementById('grid-siang').innerHTML = appInfo.ekskulSiang.map(e =>
-    `<div class="ekskul-card ${chosenSiang && chosenSiang.id === e.id ? 'selected' : ''}" onclick='toggleEkskul("SIANG", ${JSON.stringify(e)})'>
-      <div class="title">${escapeHtml(e.nama)}</div><div class="time">${escapeHtml(e.jam)}</div>
-    </div>`
-  ).join('');
-}
+  async function apiPost(body) {
+    const res = await fetch(BASE_API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(body),
+    });
+    const raw = await res.text();
+    let data;
+    try {
+      data = JSON.parse(raw);
+    } catch (_) {
+      throw new Error(`Respons server tidak valid (HTTP ${res.status}).`);
+    }
+    if (!res.ok) {
+      throw new Error(
+        (data && data.message) || `Permintaan gagal (HTTP ${res.status}).`,
+      );
+    }
+    return data;
+  }
 
-function toggleEkskul(sesi, obj) {
-  if (sesi === 'PAGI') chosenPagi = (chosenPagi && chosenPagi.id === obj.id) ? null : obj;
-  else chosenSiang = (chosenSiang && chosenSiang.id === obj.id) ? null : obj;
-  renderEkskulCards();
-  updateCounter();
-}
+  function isRegistrationOpen() {
+    return Boolean(
+      state.appInfo && state.appInfo.status && state.appInfo.status.isOpen,
+    );
+  }
 
-function updateCounter() {
-  const jml = (chosenPagi ? 1 : 0) + (chosenSiang ? 1 : 0);
-  document.getElementById('counter-indicator').textContent = `Pilihan saat ini: ${jml} dari maks. 2 (Wajib min. 1)`;
-}
-
-function goToConfirm() {
-  if (!chosenPagi && !chosenSiang) return alert('Silakan pilih minimal 1 ekstrakurikuler.');
-  document.getElementById('confirm-warning').innerHTML = (selectedStudent && selectedStudent.sudahMemilih)
-    ? '<strong>Konfirmasi Ganti Pilihan:</strong> Pilihan lama akan ditandai <em>DIGANTI</em> dan diganti dengan pilihan baru berikut.'
-    : '<strong>Perhatian:</strong> Pastikan pilihan Anda sudah sesuai sebelum menekan KIRIM PILIHAN.';
-  document.getElementById('confirm-summary').innerHTML = `
-    <p><strong>Nama:</strong> ${escapeHtml(selectedStudent.nama)}</p>
-    <p><strong>Kelas:</strong> ${escapeHtml(selectedStudent.kelas)}</p>
-    <p><strong>Sesi Pagi:</strong> ${chosenPagi ? escapeHtml(chosenPagi.nama + ' (' + chosenPagi.jam + ')') : 'Tidak memilih'}</p>
-    <p><strong>Sesi Siang:</strong> ${chosenSiang ? escapeHtml(chosenSiang.nama + ' (' + chosenSiang.jam + ')') : 'Tidak memilih'}</p>
-  `;
-  goStep('confirm');
-}
-
-async function submitChoice() {
-  const btn = document.getElementById('btn-submit');
-  btn.disabled = true;
-  showLoader('Menyimpan pilihan Anda...');
-  try {
-    const res = await apiPost({
-      action: 'submit',
-      payload: {
-        idSiswa: selectedStudent.idSiswa,
-        idPagi: chosenPagi ? chosenPagi.id : '',
-        idSiang: chosenSiang ? chosenSiang.id : ''
+  function updateStepper(step) {
+    state.currentStep = step;
+    [1, 2, 3].forEach((n) => {
+      const el = $(`stepper-item-${n}`);
+      if (!el) return;
+      el.classList.toggle("active", n === step);
+      el.classList.toggle("completed", n < step);
+      if (n === step) {
+        el.setAttribute("aria-current", "step");
+      } else {
+        el.removeAttribute("aria-current");
       }
     });
-    hideLoader();
-    btn.disabled = false;
-    if (!res.ok) return alert(res.message);
-    const t = res.transaksi;
-    document.getElementById('done-heading').textContent = res.isReplacement
-      ? 'Pilihan ekstrakurikuler Anda berhasil diperbarui!'
-      : 'Terima kasih, pilihan Anda telah tercatat!';
-    document.getElementById('done-summary').innerHTML = `
-      <p><strong>No. Transaksi:</strong> ${escapeHtml(t.idTransaksi)}</p>
-      <p><strong>Nama:</strong> ${escapeHtml(t.nama)} (${escapeHtml(t.kelas)})</p>
-      <p><strong>Pagi:</strong> ${escapeHtml(t.pagi)}</p>
-      <p><strong>Siang:</strong> ${escapeHtml(t.siang)}</p>
-      <p><strong>Waktu Kirim:</strong> ${escapeHtml(t.waktu)}</p>
-    `;
-    goStep('done');
-  } catch (e) {
-    hideLoader();
-    btn.disabled = false;
-    alert('Koneksi terputus. Silakan coba lagi.');
   }
-}
+
+  function goStep(step) {
+    const map = {
+      1: "step-nama",
+      2: "step-pilihan",
+      3: "step-bukti",
+    };
+    Object.values(map).forEach((id) => {
+      const el = $(id);
+      if (el) el.classList.add("hidden");
+    });
+    const target = $(map[step]);
+    if (target) target.classList.remove("hidden");
+    updateStepper(step);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function renderHeaderInfo(info) {
+    const titleEl = $("app-title");
+    if (titleEl && info.namaAplikasi) {
+      const semester = info.semester ? ` ${info.semester}` : "";
+      titleEl.textContent = `${info.namaAplikasi}${semester}`.trim();
+    }
+
+    const badge = $("reg-status-badge");
+    if (badge) {
+      const open = Boolean(info.status && info.status.isOpen);
+      const label = (info.status && info.status.label) || (open ? "BUKA" : "TUTUP");
+      badge.textContent = `STATUS: ${label}`;
+      badge.className = `status-pill ${open ? "pill-green" : "pill-red"}`;
+    }
+
+    // Hanya tampilkan Deadline Pendaftaran (WIB) jika tersedia (tanpa tanggal mulai / rentang tanggal)
+    const deadlineChip = $("deadline-info");
+    const deadlineVal = $("deadline-value");
+    const formattedDeadline = formatDeadlineWib(info.tanggalSelesai);
+    if (deadlineChip && deadlineVal) {
+      if (formattedDeadline) {
+        deadlineVal.textContent = formattedDeadline;
+        deadlineChip.classList.remove("hidden");
+      } else {
+        deadlineChip.classList.add("hidden");
+      }
+    }
+
+    const ruleEl = $("rule-correction");
+    if (ruleEl) {
+      ruleEl.textContent = info.bolehGanti
+        ? "Siswa diizinkan mengganti pilihan selama periode pendaftaran dibuka."
+        : "Pilihan hanya dapat dikirim 1 kali dan terkunci setelah terkirim.";
+    }
+
+    const closedAlert = $("closed-alert");
+    const searchInput = $("student-search-input");
+    if (!info.status || !info.status.isOpen) {
+      const reason =
+        (info.status && info.status.reason) ||
+        "Pendaftaran ekstrakurikuler saat ini sedang ditutup.";
+      if (closedAlert) {
+        closedAlert.textContent = reason;
+        closedAlert.classList.remove("hidden");
+      }
+      if (searchInput) searchInput.disabled = true;
+    } else {
+      if (closedAlert) closedAlert.classList.add("hidden");
+      if (searchInput) searchInput.disabled = false;
+    }
+
+    const pagiList = Array.isArray(info.ekskulPagi) ? info.ekskulPagi : [];
+    const siangList = Array.isArray(info.ekskulSiang) ? info.ekskulSiang : [];
+    const jamPagi = pagiList[0] && pagiList[0].jam;
+    const jamSiang = siangList[0] && siangList[0].jam;
+    const labelPagi = $("label-jam-pagi");
+    const labelSiang = $("label-jam-siang");
+    if (labelPagi) {
+      labelPagi.textContent = jamPagi
+        ? `${jamPagi} • Maks. 1`
+        : "Pilih maksimal 1";
+    }
+    if (labelSiang) {
+      labelSiang.textContent = jamSiang
+        ? `${jamSiang} • Maks. 1`
+        : "Pilih maksimal 1";
+    }
+  }
+
+  function getEkskulQuotaInfo(item) {
+    const rawStatus = String(item.status || "AKTIF").toUpperCase();
+    const isInactive = rawStatus === "NONAKTIF" || rawStatus === "TUTUP" || item.aktif === false;
+
+    let sisa = null;
+    if (item.sisaKuota !== undefined && item.sisaKuota !== null && item.sisaKuota !== "") {
+      const n = Number(item.sisaKuota);
+      if (Number.isFinite(n)) sisa = n;
+    } else if (item.kuota !== undefined && item.kuota !== null && item.kuota !== "") {
+      const kuota = Number(item.kuota);
+      const terisi = Number(item.terisi ?? item.jumlah ?? item.pendaftar ?? 0);
+      if (Number.isFinite(kuota) && kuota > 0 && Number.isFinite(terisi)) {
+        sisa = Math.max(0, kuota - terisi);
+      }
+    }
+
+    const isFull = sisa !== null && sisa <= 0;
+    return { isInactive, isFull, sisa, rawStatus };
+  }
+
+  function isCurrentStudentChoice(sesi, id) {
+    if (!state.selectedStudent || !state.selectedStudent.infoPilihan) return false;
+    const info = state.selectedStudent.infoPilihan;
+    return sesi === "PAGI" ? info.idPagi === id : info.idSiang === id;
+  }
+
+  function parseTimeRange(jamStr) {
+    if (!jamStr) return null;
+    const matches = String(jamStr).match(/(\d{1,2})[.:](\d{2})/g);
+    if (!matches || matches.length < 2) return null;
+    const toMinutes = (tok) => {
+      const parts = tok.split(/[.:]/);
+      return Number(parts[0]) * 60 + Number(parts[1]);
+    };
+    const start = toMinutes(matches[0]);
+    const end = toMinutes(matches[1]);
+    if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return null;
+    return { start, end };
+  }
+
+  function checkScheduleConflict() {
+    if (!state.chosenPagi || !state.chosenSiang) return "";
+    const a = parseTimeRange(state.chosenPagi.jam);
+    const b = parseTimeRange(state.chosenSiang.jam);
+    if (a && b && a.start < b.end && b.start < a.end) {
+      return `Bentrok jadwal terdeteksi: ${escapeHtml(state.chosenPagi.nama)} (${escapeHtml(state.chosenPagi.jam)}) bertabrakan dengan ${escapeHtml(state.chosenSiang.nama)} (${escapeHtml(state.chosenSiang.jam)}). Silakan sesuaikan pilihan Anda.`;
+    }
+    return "";
+  }
+
+  function renderSessionGrid(containerId, list, sesi, chosenObj) {
+    const grid = $(containerId);
+    if (!grid) return;
+
+    if (!Array.isArray(list) || !list.length) {
+      grid.innerHTML = `<div class="empty-inline">Belum ada ekstrakurikuler tersedia untuk Sesi ${sesi === "PAGI" ? "Pagi" : "Siang"}.</div>`;
+      return;
+    }
+
+    grid.innerHTML = list
+      .map((item) => {
+        const selected = Boolean(chosenObj && chosenObj.id === item.id);
+        const alreadyMine = isCurrentStudentChoice(sesi, item.id);
+        const { isInactive, isFull, sisa } = getEkskulQuotaInfo(item);
+        const disabled = (isInactive || (isFull && !alreadyMine)) && !selected;
+
+        let statusBadge = `<span class="status-pill pill-green pill-xs">Aktif</span>`;
+        if (isInactive) {
+          statusBadge = `<span class="status-pill pill-red pill-xs">Nonaktif</span>`;
+        } else if (isFull && !alreadyMine) {
+          statusBadge = `<span class="status-pill pill-red pill-xs">Kuota Penuh</span>`;
+        } else if (sisa !== null) {
+          statusBadge = `<span class="status-pill ${sisa <= 5 ? "pill-yellow" : "pill-green"} pill-xs">Sisa ${escapeHtml(sisa)}</span>`;
+        }
+
+        const sesiText = sesi === "PAGI" ? "Sesi Pagi" : "Sesi Siang";
+        const jamText = item.jam ? ` • ${escapeHtml(item.jam)}` : "";
+
+        return `
+          <button
+            type="button"
+            class="ekskul-card${selected ? " selected" : ""}${disabled ? " is-disabled" : ""}"
+            data-sesi="${sesi}"
+            data-id="${escapeHtml(item.id)}"
+            aria-pressed="${selected ? "true" : "false"}"
+            ${disabled ? "disabled" : ""}
+          >
+            <div class="ekskul-card-top">
+              <span class="ekskul-session-tag">${sesiText}</span>
+              ${statusBadge}
+            </div>
+            <div class="ekskul-title">${escapeHtml(item.nama)}</div>
+            <div class="ekskul-meta">${sesiText}${jamText}</div>
+            <div class="ekskul-check" aria-hidden="true">${selected ? "&#10003;" : ""}</div>
+          </button>
+        `;
+      })
+      .join("");
+  }
+
+  function renderEkskulCards() {
+    if (!state.appInfo) return;
+    renderSessionGrid("grid-pagi", state.appInfo.ekskulPagi, "PAGI", state.chosenPagi);
+    renderSessionGrid("grid-siang", state.appInfo.ekskulSiang, "SIANG", state.chosenSiang);
+    updateSelectionSummary();
+  }
+
+  function updateSelectionSummary() {
+    const count = (state.chosenPagi ? 1 : 0) + (state.chosenSiang ? 1 : 0);
+    const counterText = $("counter-text");
+    const counterChips = $("counter-chips");
+    if (counterText) {
+      counterText.innerHTML = `Pilihan saat ini: <strong>${count}</strong> dari maks. 2 (Wajib min. 1)`;
+    }
+    if (counterChips) {
+      const chips = [];
+      if (state.chosenPagi) {
+        chips.push(`<span class="choice-chip">Pagi: ${escapeHtml(state.chosenPagi.nama)}</span>`);
+      }
+      if (state.chosenSiang) {
+        chips.push(`<span class="choice-chip">Siang: ${escapeHtml(state.chosenSiang.nama)}</span>`);
+      }
+      counterChips.innerHTML = chips.join("");
+    }
+
+    const summaryPagi = $("summary-pagi");
+    const summarySiang = $("summary-siang");
+    if (summaryPagi) {
+      summaryPagi.textContent = state.chosenPagi
+        ? `${state.chosenPagi.nama}${state.chosenPagi.jam ? ` (${state.chosenPagi.jam})` : ""}`
+        : "Tidak memilih";
+    }
+    if (summarySiang) {
+      summarySiang.textContent = state.chosenSiang
+        ? `${state.chosenSiang.nama}${state.chosenSiang.jam ? ` (${state.chosenSiang.jam})` : ""}`
+        : "Tidak memilih";
+    }
+
+    const conflictMsg = checkScheduleConflict();
+    showAlert("conflict-alert", conflictMsg, "err");
+
+    const saveBtn = $("btn-simpan-pilihan");
+    if (saveBtn && !state.submitting) {
+      saveBtn.disabled = count === 0 || Boolean(conflictMsg) || !isRegistrationOpen();
+    }
+  }
+
+  function handleToggleEkskul(sesi, id) {
+    if (!state.appInfo) return;
+    showAlert("pilihan-alert", "");
+
+    const list =
+      sesi === "PAGI" ? state.appInfo.ekskulPagi || [] : state.appInfo.ekskulSiang || [];
+    const obj = list.find((e) => String(e.id) === String(id));
+    if (!obj) return;
+
+    const current = sesi === "PAGI" ? state.chosenPagi : state.chosenSiang;
+    const isUnselecting = Boolean(current && String(current.id) === String(obj.id));
+
+    if (!isUnselecting) {
+      const { isInactive, isFull } = getEkskulQuotaInfo(obj);
+      const alreadyMine = isCurrentStudentChoice(sesi, obj.id);
+      if (isInactive) {
+        showAlert("pilihan-alert", `Ekskul <strong>${escapeHtml(obj.nama)}</strong> sedang nonaktif.`, "err");
+        return;
+      }
+      if (isFull && !alreadyMine) {
+        showAlert("pilihan-alert", `Kuota ekskul <strong>${escapeHtml(obj.nama)}</strong> sudah penuh.`, "err");
+        return;
+      }
+    }
+
+    if (sesi === "PAGI") {
+      state.chosenPagi = isUnselecting ? null : obj;
+    } else {
+      state.chosenSiang = isUnselecting ? null : obj;
+    }
+
+    renderEkskulCards();
+  }
+
+  /* ======================================================================
+     Searchable Select (Combobox) — Pilih Nama Siswa
+     ====================================================================== */
+
+  function openDropdown() {
+    const dd = $("student-dropdown");
+    const input = $("student-search-input");
+    if (dd) dd.classList.remove("hidden");
+    if (input) input.setAttribute("aria-expanded", "true");
+  }
+
+  function closeDropdown() {
+    const dd = $("student-dropdown");
+    const input = $("student-search-input");
+    if (dd) dd.classList.add("hidden");
+    if (input) input.setAttribute("aria-expanded", "false");
+    state.activeIndex = -1;
+  }
+
+  function renderDropdownMessage(text, isLoading = false) {
+    const dd = $("student-dropdown");
+    if (!dd) return;
+    dd.innerHTML = `<div class="combobox-empty${isLoading ? " is-loading" : ""}">${escapeHtml(text)}</div>`;
+    openDropdown();
+  }
+
+  function renderDropdownResults(results) {
+    const dd = $("student-dropdown");
+    if (!dd) return;
+    state.searchResults = results;
+    state.activeIndex = -1;
+
+    if (!results.length) {
+      renderDropdownMessage("Nama siswa tidak ditemukan. Coba ketik nama depan atau kelas.");
+      return;
+    }
+
+    dd.innerHTML = results
+      .map((s, idx) => {
+        let pill = '<span class="status-pill pill-green pill-xs">Pilih</span>';
+        if (s.sudahMemilih) {
+          pill = s.bolehGanti
+            ? '<span class="status-pill pill-yellow pill-xs">Ganti Pilihan</span>'
+            : '<span class="status-pill pill-red pill-xs">Sudah Memilih</span>';
+        }
+        const kelasText = s.kelas ? `Kelas ${escapeHtml(s.kelas)}` : "";
+        return `
+          <button
+            type="button"
+            role="option"
+            class="combobox-option"
+            data-index="${idx}"
+            aria-selected="false"
+          >
+            <div class="combobox-option-main">
+              <span class="combobox-option-name">${escapeHtml(s.nama)}</span>
+              ${kelasText ? `<span class="combobox-option-meta">${kelasText}</span>` : ""}
+            </div>
+            ${pill}
+          </button>
+        `;
+      })
+      .join("");
+    openDropdown();
+  }
+
+  function highlightActiveOption(newIndex) {
+    const dd = $("student-dropdown");
+    if (!dd) return;
+    const options = dd.querySelectorAll(".combobox-option");
+    if (!options.length) return;
+    state.activeIndex = (newIndex + options.length) % options.length;
+    options.forEach((el, idx) => {
+      const isActive = idx === state.activeIndex;
+      el.classList.toggle("is-active", isActive);
+      el.setAttribute("aria-selected", isActive ? "true" : "false");
+      if (isActive) el.scrollIntoView({ block: "nearest" });
+    });
+  }
+
+  function filterLocalStudentsIfAny(q) {
+    const info = state.appInfo;
+    if (!info) return null;
+    const localList = Array.isArray(info.daftarSiswa)
+      ? info.daftarSiswa
+      : Array.isArray(info.siswa)
+        ? info.siswa
+        : null;
+    if (!localList) return null;
+    const term = q.toLowerCase();
+    return localList.filter((s) =>
+      `${s.nama || ""} ${s.kelas || ""}`.toLowerCase().includes(term),
+    );
+  }
+
+  async function performStudentSearch(rawQuery) {
+    const q = String(rawQuery || "").trim();
+    const clearBtn = $("btn-clear-search");
+    if (clearBtn) clearBtn.classList.toggle("hidden", !q);
+
+    showAlert("nama-alert", "");
+
+    const localResults = filterLocalStudentsIfAny(q);
+    if (localResults !== null) {
+      renderDropdownResults(localResults.slice(0, 40));
+      return;
+    }
+
+    if (q.length < 2) {
+      state.searchResults = [];
+      renderDropdownMessage("Ketik minimal 2 huruf nama atau kelas Anda untuk mencari.");
+      return;
+    }
+
+    const seq = ++state.searchSeq;
+    renderDropdownMessage("Mencari daftar siswa...", true);
+    try {
+      const res = await apiGet({ action: "search", q });
+      if (seq !== state.searchSeq) return;
+      const results = Array.isArray(res && res.results) ? res.results : [];
+      renderDropdownResults(results);
+    } catch (err) {
+      if (seq !== state.searchSeq) return;
+      renderDropdownMessage(err.message || "Gagal memuat daftar siswa. Coba lagi.");
+    }
+  }
+
+  function debouncedSearch() {
+    const input = $("student-search-input");
+    const q = input ? input.value : "";
+    clearTimeout(state.searchTimer);
+    state.searchTimer = setTimeout(() => performStudentSearch(q), 250);
+  }
+
+  function updateSelectedPreview(student) {
+    const card = $("selected-student-preview");
+    if (!card) return;
+    if (!student) {
+      card.classList.add("hidden");
+      return;
+    }
+    const nameEl = $("preview-student-name");
+    const classEl = $("preview-student-class");
+    if (nameEl) nameEl.textContent = student.nama || "-";
+    if (classEl) {
+      classEl.textContent = student.kelas ? `Kelas ${student.kelas}` : "Siswa Terdaftar";
+    }
+    card.classList.remove("hidden");
+  }
+
+  function pickStudent(s) {
+    if (!s) return;
+    closeDropdown();
+
+    const searchInput = $("student-search-input");
+    if (searchInput) searchInput.value = s.nama || "";
+    const clearBtn = $("btn-clear-search");
+    if (clearBtn) clearBtn.classList.toggle("hidden", !(s.nama || ""));
+
+    if (s.sudahMemilih && !s.bolehGanti) {
+      const prev = s.infoPilihan || {};
+      updateSelectedPreview(null);
+      showAlert(
+        "nama-alert",
+        `<strong>${escapeHtml(s.nama)}</strong>${s.kelas ? ` (Kelas ${escapeHtml(s.kelas)})` : ""} sudah mengirim pilihan dan perubahan pilihan sedang dikunci.<br>` +
+          `Sesi Pagi: <strong>${escapeHtml(prev.pagi || "-")}</strong> &bull; Sesi Siang: <strong>${escapeHtml(prev.siang || "-")}</strong>.`,
+        "warn",
+      );
+      return;
+    }
+
+    if (!isRegistrationOpen()) {
+      showAlert(
+        "nama-alert",
+        (state.appInfo && state.appInfo.status && state.appInfo.status.reason) ||
+          "Pendaftaran saat ini sedang ditutup.",
+        "err",
+      );
+      return;
+    }
+
+    showAlert("nama-alert", "");
+    showAlert("pilihan-alert", "");
+    state.selectedStudent = s;
+    state.chosenPagi = null;
+    state.chosenSiang = null;
+    updateSelectedPreview(s);
+
+    const namaEl = $("siswa-nama");
+    const metaEl = $("siswa-meta");
+    if (namaEl) namaEl.textContent = s.nama || "Siswa";
+    if (metaEl) metaEl.textContent = s.kelas ? `Kelas ${s.kelas}` : "Siswa Terdaftar";
+
+    const existingBanner = $("existing-choice-banner");
+    if (s.sudahMemilih && s.infoPilihan && state.appInfo) {
+      const pagiList = state.appInfo.ekskulPagi || [];
+      const siangList = state.appInfo.ekskulSiang || [];
+      if (s.infoPilihan.idPagi) {
+        state.chosenPagi =
+          pagiList.find((e) => String(e.id) === String(s.infoPilihan.idPagi)) || null;
+      }
+      if (s.infoPilihan.idSiang) {
+        state.chosenSiang =
+          siangList.find((e) => String(e.id) === String(s.infoPilihan.idSiang)) || null;
+      }
+      if (existingBanner) {
+        existingBanner.innerHTML =
+          `<strong>Mode Ganti Pilihan:</strong> Pilihan sebelumnya &mdash; ` +
+          `Pagi: <strong>${escapeHtml(s.infoPilihan.pagi || "-")}</strong>, ` +
+          `Siang: <strong>${escapeHtml(s.infoPilihan.siang || "-")}</strong>. ` +
+          `Menyimpan pilihan baru akan menggantikan data sebelumnya.`;
+        existingBanner.classList.remove("hidden");
+      }
+    } else if (existingBanner) {
+      existingBanner.classList.add("hidden");
+    }
+
+    renderEkskulCards();
+    goStep(2);
+  }
+
+  async function simpanPilihan() {
+    if (state.submitting) return;
+    showAlert("pilihan-alert", "");
+
+    if (!state.selectedStudent) {
+      goStep(1);
+      showAlert("nama-alert", "Silakan pilih nama siswa terlebih dahulu.", "err");
+      return;
+    }
+
+    if (!state.chosenPagi && !state.chosenSiang) {
+      showAlert("pilihan-alert", "Silakan pilih minimal 1 ekstrakurikuler (Sesi Pagi atau Sesi Siang).", "err");
+      return;
+    }
+
+    const conflictMsg = checkScheduleConflict();
+    if (conflictMsg) {
+      showAlert("pilihan-alert", conflictMsg, "err");
+      return;
+    }
+
+    const btn = $("btn-simpan-pilihan");
+    state.submitting = true;
+    setButtonLoading(btn, true, "Menyimpan pilihan...", "Simpan Pilihan");
+    showLoader("Menyimpan pilihan ekstrakurikuler...");
+
+    try {
+      const res = await apiPost({
+        action: "submit",
+        payload: {
+          idSiswa: state.selectedStudent.idSiswa,
+          idPagi: state.chosenPagi ? state.chosenPagi.id : "",
+          idSiang: state.chosenSiang ? state.chosenSiang.id : "",
+        },
+      });
+
+      if (!res || res.ok === false) {
+        throw new Error((res && res.message) || "Gagal menyimpan pilihan. Silakan coba lagi.");
+      }
+
+      const t = res.transaksi || {};
+      const badgeEl = $("bukti-badge");
+      if (badgeEl) {
+        badgeEl.textContent = res.isReplacement ? "PILIHAN DIPERBARUI" : "BERHASIL DISIMPAN";
+        badgeEl.className = "status-pill pill-green";
+      }
+
+      const headingEl = $("done-heading");
+      if (headingEl) {
+        headingEl.textContent = res.isReplacement
+          ? "Pilihan ekstrakurikuler Anda berhasil diperbarui!"
+          : "Terima kasih, pilihan Anda telah tercatat!";
+      }
+
+      const rows = [
+        t.idTransaksi ? ["No. Transaksi", t.idTransaksi] : null,
+        ["Nama Siswa", t.nama || state.selectedStudent.nama || "-"],
+        ["Kelas", t.kelas || state.selectedStudent.kelas || "-"],
+        ["Sesi Pagi", t.pagi || (state.chosenPagi ? state.chosenPagi.nama : "Tidak memilih")],
+        ["Sesi Siang", t.siang || (state.chosenSiang ? state.chosenSiang.nama : "Tidak memilih")],
+        ["Waktu Kirim", t.waktu || new Date().toLocaleString("id-ID") + " WIB"],
+      ].filter(Boolean);
+
+      const summaryEl = $("bukti-ringkasan");
+      if (summaryEl) {
+        summaryEl.innerHTML = rows
+          .map(
+            ([label, value]) => `
+              <div class="receipt-row">
+                <span class="receipt-label">${escapeHtml(label)}</span>
+                <strong class="receipt-value">${escapeHtml(value)}</strong>
+              </div>
+            `,
+          )
+          .join("");
+      }
+
+      goStep(3);
+    } catch (err) {
+      showAlert("pilihan-alert", escapeHtml(err.message || "Koneksi terputus. Silakan coba lagi."), "err");
+    } finally {
+      state.submitting = false;
+      hideLoader();
+      setButtonLoading(btn, false, "Menyimpan pilihan...", "Simpan Pilihan");
+      updateSelectionSummary();
+    }
+  }
+
+  function resetFormSiswa() {
+    state.selectedStudent = null;
+    state.chosenPagi = null;
+    state.chosenSiang = null;
+    state.searchResults = [];
+    state.activeIndex = -1;
+
+    const searchInput = $("student-search-input");
+    if (searchInput) searchInput.value = "";
+    const clearBtn = $("btn-clear-search");
+    if (clearBtn) clearBtn.classList.add("hidden");
+
+    showAlert("nama-alert", "");
+    showAlert("pilihan-alert", "");
+    showAlert("conflict-alert", "");
+    updateSelectedPreview(null);
+    closeDropdown();
+    goStep(1);
+
+    if (searchInput && !searchInput.disabled) {
+      setTimeout(() => searchInput.focus(), 100);
+    }
+  }
+
+  async function loadAppInfo() {
+    showLoader("Memuat informasi pendaftaran...");
+    try {
+      const json = await apiGet({ action: "info" });
+      if (!json || !json.ok || !json.data) {
+        throw new Error((json && json.message) || "Data aplikasi tidak tersedia.");
+      }
+      state.appInfo = json.data;
+      renderHeaderInfo(state.appInfo);
+      renderEkskulCards();
+    } catch (err) {
+      const badge = $("reg-status-badge");
+      if (badge) {
+        badge.textContent = "GAGAL MEMUAT";
+        badge.className = "status-pill pill-red";
+      }
+      showAlert(
+        "closed-alert",
+        escapeHtml(err.message || "Gagal memuat data dari server API. Silakan muat ulang halaman."),
+        "err",
+      );
+    } finally {
+      hideLoader();
+    }
+  }
+
+  function bindEvents() {
+    const searchInput = $("student-search-input");
+    const clearBtn = $("btn-clear-search");
+    const dropdown = $("student-dropdown");
+    const combobox = $("student-combobox");
+
+    if (searchInput) {
+      searchInput.addEventListener("input", debouncedSearch);
+      searchInput.addEventListener("focus", () => {
+        if (searchInput.disabled) return;
+        const val = searchInput.value.trim();
+        if (state.searchResults.length > 0 && val.length >= 2) {
+          openDropdown();
+        } else {
+          performStudentSearch(val);
+        }
+      });
+      searchInput.addEventListener("keydown", (e) => {
+        if (dropdown && dropdown.classList.contains("hidden")) {
+          if (e.key === "ArrowDown") {
+            performStudentSearch(searchInput.value);
+          }
+          return;
+        }
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          highlightActiveOption(state.activeIndex + 1);
+        } else if (e.key === "ArrowUp") {
+          e.preventDefault();
+          highlightActiveOption(state.activeIndex - 1);
+        } else if (e.key === "Enter") {
+          if (state.activeIndex >= 0 && state.searchResults[state.activeIndex]) {
+            e.preventDefault();
+            pickStudent(state.searchResults[state.activeIndex]);
+          }
+        } else if (e.key === "Escape") {
+          closeDropdown();
+        }
+      });
+    }
+
+    if (clearBtn && searchInput) {
+      clearBtn.addEventListener("click", () => {
+        searchInput.value = "";
+        clearBtn.classList.add("hidden");
+        state.selectedStudent = null;
+        state.searchResults = [];
+        updateSelectedPreview(null);
+        showAlert("nama-alert", "");
+        searchInput.focus();
+        performStudentSearch("");
+      });
+    }
+
+    if (dropdown) {
+      dropdown.addEventListener("click", (e) => {
+        const option = e.target.closest(".combobox-option");
+        if (!option) return;
+        const idx = Number(option.dataset.index);
+        if (Number.isInteger(idx) && state.searchResults[idx]) {
+          pickStudent(state.searchResults[idx]);
+        }
+      });
+    }
+
+    document.addEventListener("click", (e) => {
+      if (combobox && !combobox.contains(e.target)) {
+        closeDropdown();
+      }
+    });
+
+    ["grid-pagi", "grid-siang"].forEach((gridId) => {
+      const grid = $(gridId);
+      if (!grid) return;
+      grid.addEventListener("click", (e) => {
+        const card = e.target.closest(".ekskul-card");
+        if (!card || card.disabled) return;
+        handleToggleEkskul(card.dataset.sesi, card.dataset.id);
+      });
+    });
+
+    const btnLanjut = $("btn-lanjut-pilih");
+    if (btnLanjut) {
+      btnLanjut.addEventListener("click", () => {
+        if (state.selectedStudent) goStep(2);
+      });
+    }
+
+    const btnGantiNama = $("btn-ganti-nama");
+    if (btnGantiNama) btnGantiNama.addEventListener("click", () => goStep(1));
+
+    const btnKembaliNama = $("btn-kembali-nama");
+    if (btnKembaliNama) btnKembaliNama.addEventListener("click", () => goStep(1));
+
+    const btnSimpan = $("btn-simpan-pilihan");
+    if (btnSimpan) btnSimpan.addEventListener("click", simpanPilihan);
+
+    const btnCetak = $("btn-cetak-bukti");
+    if (btnCetak) btnCetak.addEventListener("click", () => window.print());
+
+    const btnSelesai = $("btn-selesai");
+    if (btnSelesai) btnSelesai.addEventListener("click", resetFormSiswa);
+  }
+
+  Object.assign(window, {
+    goStep,
+    resetFormSiswa,
+    simpanPilihan,
+  });
+
+  document.addEventListener("DOMContentLoaded", () => {
+    bindEvents();
+    updateStepper(1);
+    loadAppInfo();
+  });
+})();

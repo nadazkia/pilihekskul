@@ -568,7 +568,9 @@
   }
 
   function isEmptyChoice(value) {
-    const text = String(value ?? "").trim().toLowerCase();
+    const text = String(value ?? "")
+      .trim()
+      .toLowerCase();
     return (
       !text ||
       text === "-" ||
@@ -629,15 +631,15 @@
 
     const agreeCb = $("agree-commitment");
     const commitBox = $("commitment-box");
-    const commitHint = $("commitment-hint");
     const committed = Boolean(agreeCb && agreeCb.checked);
+    // const commitHint = $("commitment-hint");
     if (commitBox) commitBox.classList.toggle("is-checked", committed);
-    if (commitHint) {
-      commitHint.classList.toggle(
-        "hidden",
-        !(count > 0 && !conflictMsg && isRegistrationOpen() && !committed),
-      );
-    }
+    // if (commitHint) {
+    //   commitHint.classList.toggle(
+    //     "hidden",
+    //     !(count > 0 && !conflictMsg && isRegistrationOpen() && !committed),
+    //   );
+    // }
 
     const saveBtn = $("btn-simpan-pilihan");
     if (saveBtn && !state.submitting) {
@@ -1017,8 +1019,14 @@
 
       const rows = [
         t.idTransaksi ? { label: "No. Bukti", value: t.idTransaksi } : null,
-        { label: "Nama Siswa", value: t.nama || state.selectedStudent.nama || "-" },
-        { label: "Kelas", value: t.kelas || state.selectedStudent.kelas || "-" },
+        {
+          label: "Nama Siswa",
+          value: t.nama || state.selectedStudent.nama || "-",
+        },
+        {
+          label: "Kelas",
+          value: t.kelas || state.selectedStudent.kelas || "-",
+        },
         {
           label: "Sesi Pagi",
           value: isEmptyChoice(pagiVal) ? "Tidak memilih" : pagiVal,

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel Admin — Pemilihan Ekskul SMPIT DQM</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="global-loader" class="loader-overlay hidden">
+    <div class="spinner"></div>
+    <p id="loader-text">Memproses...</p>
+  </div>
+
+  <div class="container">
+    <div class="hero" style="padding:18px 20px;">
+      <div class="badge">PANEL ADMIN</div>
+      <h1>Dashboard Pemilihan Ekstrakurikuler</h1>
+      <h2>SMPIT Darul Qur-an Mulia</h2>
+    </div>
+
+    <div id="admin-login-card" class="card" style="max-width:420px;margin:0 auto;">
+      <h3 style="margin-bottom:8px;">Masuk Admin</h3>
+      <input id="admin-pin-input" class="input" type="password" placeholder="Masukkan PIN Admin">
+      <div id="admin-login-err" class="alert alert-err hidden" style="margin-top:10px;"></div>
+      <div class="btn-row"><button class="btn btn-primary" onclick="adminLogin()">MASUK</button></div>
+    </div>
+
+    <div id="admin-app" class="hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <span id="admin-reg-badge" class="status-pill pill-green">STATUS</span>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-outline btn-sm" onclick="loadDashboard()">Muat Ulang</button>
+          <button class="btn btn-danger btn-sm" onclick="adminDoLogout()">Keluar</button>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" onclick="showTab('tab-stat', this)">Statistik</button>
+        <button class="tab-btn" onclick="showTab('tab-rekap', this)">Rekap Ekskul</button>
+        <button class="tab-btn" onclick="showTab('tab-siswa', this)">Data Siswa</button>
+        <button class="tab-btn" onclick="showTab('tab-setting', this)">Pengaturan</button>
+      </div>
+
+      <div id="tab-stat" class="admin-tab">
+        <div id="stats-grid" class="stats-grid"></div>
+        <div class="card">
+          <h4 style="margin-bottom:10px;">Aksi Cepat & Ekspor</h4>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button class="btn btn-primary btn-sm" onclick="exportCsv('rekap')">Unduh CSV Rekap</button>
+            <button class="btn btn-primary btn-sm" onclick="exportCsv('belum')">Unduh CSV Belum Memilih</button>
+            <button class="btn btn-outline btn-sm" onclick="exportCsv('semua')">Unduh CSV Semua Siswa</button>
+            <button class="btn btn-outline btn-sm" onclick="doBackup()">Backup Spreadsheet</button>
+            <button class="btn btn-outline btn-sm" onclick="window.print()">Cetak Laporan</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-rekap" class="admin-tab hidden card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h4>Rekapitulasi Ekstrakurikuler</h4>
+          <select id="filter-sesi" class="input" style="width:auto;padding:6px 10px;" onchange="renderRekap()">
+            <option value="">Semua Sesi</option><option value="PAGI">Pagi</option><option value="SIANG">Siang</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table><thead><tr><th>Nama Ekskul</th><th>Sesi</th><th>Pendaftar</th><th>%</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="tbody-rekap"></tbody></table>
+        </div>
+      </div>
+
+      <div id="tab-siswa" class="admin-tab hidden card">
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+          <input id="admin-search-siswa" class="input" style="flex:1;min-width:160px;" placeholder="Cari nama/kelas..." oninput="renderSiswa()">
+          <select id="admin-filter-status" class="input" style="width:auto;" onchange="renderSiswa()">
+            <option value="">Semua Status</option><option value="SUDAH">Sudah Memilih</option><option value="BELUM">Belum Memilih</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table><thead><tr><th>Nama</th><th>Kelas</th><th>Status</th><th>Pagi</th><th>Siang</th><th>Waktu</th></tr></thead><tbody id="tbody-siswa"></tbody></table>
+        </div>
+      </div>
+
+      <div id="tab-setting" class="admin-tab hidden card">
+        <h4 style="margin-bottom:10px;">Pengaturan Periode & Ganti Pilihan</h4>
+        <div style="display:grid;gap:10px;max-width:480px;">
+          <div><label class="text-muted">Status Manual</label><select id="set-status" class="input"><option value="BUKA">BUKA</option><option value="TUTUP">TUTUP</option></select></div>
+          <div><label class="text-muted">Izinkan Siswa Ganti Pilihan (FITUR_KOREKSI)</label><select id="set-koreksi" class="input"><option value="AKTIF">AKTIF (Boleh Ganti)</option><option value="NONAKTIF">NONAKTIF (Terkunci)</option></select></div>
+          <div><label class="text-muted">Tanggal & Jam Mulai (WIB)</label><input id="set-mulai" class="input" type="text"></div>
+          <div><label class="text-muted">Tanggal & Jam Selesai (WIB)</label><input id="set-selesai" class="input" type="text"></div>
+          <button class="btn btn-primary" onclick="savePengaturan()">SIMPAN PENGATURAN</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

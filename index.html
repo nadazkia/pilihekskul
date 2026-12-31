@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pemilihan Ekstrakurikuler — SMPIT Darul Qur-an Mulia</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="global-loader" class="loader-overlay hidden">
+    <div class="spinner"></div>
+    <p id="loader-text">Memproses...</p>
+  </div>
+
+  <div class="container">
+    <div class="hero">
+      <div id="app-status-badge" class="badge">MEMUAT...</div>
+      <h1 id="app-title">PEMILIHAN EKSTRAKURIKULER SEMESTER 2</h1>
+      <h2>SMPIT DARUL QUR-AN MULIA</h2>
+      <p id="app-period" style="font-size:13px;margin-top:8px;opacity:0.9;"></p>
+    </div>
+
+    <div id="step-home" class="card">
+      <h3 style="margin-bottom:8px;">Ketentuan Pemilihan</h3>
+      <ul style="padding-left:18px;font-size:14px;margin-bottom:16px;">
+        <li>Wajib memilih minimal 1 dan maksimal 2 ekstrakurikuler.</li>
+        <li>Boleh 1 pagi saja, 1 siang saja, atau 1 pagi + 1 siang.</li>
+        <li>Tidak boleh memilih 2 ekstrakurikuler pada sesi yang sama.</li>
+        <li id="rule-correction">Siswa diizinkan mengganti pilihan selama pendaftaran dibuka.</li>
+      </ul>
+      <div id="home-closed-msg" class="alert alert-err hidden"></div>
+      <button id="btn-start" class="btn btn-primary" onclick="goStep('identity')">MULAI MEMILIH</button>
+    </div>
+
+    <div id="step-identity" class="card hidden">
+      <h3 style="margin-bottom:6px;">Tahap 1 — Pilih Identitas Siswa</h3>
+      <p class="text-muted" style="margin-bottom:12px;">Ketik minimal 2 huruf nama atau kelas Anda (tanpa kode login).</p>
+      <input id="search-input" class="input" type="text" placeholder="Contoh: Ahmad / 7A" oninput="debouncedSearch()">
+      <div id="search-results" style="margin-top:10px;"></div>
+      <div class="btn-row"><button class="btn btn-outline" onclick="goStep('home')">KEMBALI</button></div>
+    </div>
+
+    <div id="step-select" class="card hidden">
+      <h3 style="margin-bottom:4px;">Tahap 2 — Pilih Ekstrakurikuler</h3>
+      <p id="selected-student-label" class="text-muted" style="margin-bottom:12px;"></p>
+      <div id="existing-choice-banner" class="alert alert-warn hidden"></div>
+      <div class="alert alert-ok" id="counter-indicator">Pilihan saat ini: 0 dari maks. 2 (Wajib min. 1)</div>
+      <h4 style="margin-top:12px;">Sesi Pagi (10.00–12.00) — Pilih Maks. 1</h4>
+      <div id="grid-pagi" class="ekskul-grid"></div>
+      <h4 style="margin-top:18px;">Sesi Siang (13.30–15.30) — Pilih Maks. 1</h4>
+      <div id="grid-siang" class="ekskul-grid"></div>
+      <div class="btn-row">
+        <button class="btn btn-outline" onclick="goStep('identity')">KEMBALI</button>
+        <button class="btn btn-primary" onclick="goToConfirm()">LANJUT KONFIRMASI</button>
+      </div>
+    </div>
+
+    <div id="step-confirm" class="card hidden">
+      <h3 style="margin-bottom:10px;">Tahap 3 — Konfirmasi Pilihan</h3>
+      <div id="confirm-warning" class="alert alert-warn"></div>
+      <div id="confirm-summary" style="font-size:15px;line-height:1.9;"></div>
+      <div class="btn-row">
+        <button class="btn btn-outline" onclick="goStep('select')">KEMBALI</button>
+        <button id="btn-submit" class="btn btn-primary" onclick="submitChoice()">KIRIM PILIHAN</button>
+      </div>
+    </div>
+
+    <div id="step-done" class="card hidden">
+      <div style="text-align:center;margin-bottom:14px;">
+        <span class="status-pill pill-green" style="font-size:14px;padding:6px 14px;">BERHASIL DISIMPAN</span>
+        <h3 id="done-heading" style="margin-top:10px;">Terima kasih, pilihan Anda telah tercatat!</h3>
+      </div>
+      <div id="done-summary" style="background:var(--primary-bg);padding:14px;border-radius:10px;font-size:14px;line-height:1.9;"></div>
+      <div class="btn-row"><button class="btn btn-outline" onclick="location.reload()">SELESAI</button></div>
+    </div>
+
+    <p style="text-align:center;margin-top:18px;" class="text-muted">
+      <a href="admin.html" style="color:var(--muted);text-decoration:none;">Akses Admin</a>
+    </p>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="student.js"></script>
+</body>
+</html>

@@ -62,6 +62,119 @@
   function formatDeadlineWib(raw) {
     const val = String(raw || "").trim();
     if (!val) return "";
+
+    const hariList = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+    const bulanPendek = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+    const bulanMap = {
+      jan: 0, januari: 0, january: 0,
+      feb: 1, februari: 1, february: 1,
+      mar: 2, maret: 2, march: 2,
+      apr: 3, april: 3,
+      mei: 4, may: 4,
+      jun: 5, juni: 5, june: 5,
+      jul: 6, juli: 6, july: 6,
+      agu: 7, agt: 7, agustus: 7, aug: 7, august: 7,
+      sep: 8, sept: 8, september: 8,
+      okt: 9, oktober: 9, oct: 9, october: 9,
+      nov: 10, november: 10,
+      des: 11, desember: 11, dec: 11, december: 11,
+    };
+
+    const pad2 = (n) => String(n).padStart(2, "0");
+    const buildOutput = (y, m, d, hh, mm, hasTime) => {
+      if (!Number.isFinite(y) || m < 0 || m > 11 || d < 1 || d > 31) return "";
+      const dayName = hariList[new Date(Date.UTC(y, m, d)).getUTCDay()];
+      const datePart = `${dayName}, ${d} ${bulanPendek[m]} ${y}`;
+      if (hasTime && Number.isFinite(hh) && Number.isFinite(mm)) {
+        return `${datePart} ${pad2(hh)}:${pad2(mm)} WIB`;
+      }
+      return `${datePart} WIB`;
+    };
+
+    if (/(Z|[+-]\d{2}:?\d{2})$/i.test(val) && /^\d{4}-\d{2}-\d{2}[T\s]/.test(val)) {
+      const parsed = new Date(val);
+      if (!Number.isNaN(parsed.getTime())) {
+        const wib = new Date(parsed.getTime() + 7 * 60 * 60 * 1000);
+        return buildOutput(
+          wib.getUTCFullYear(),
+          wib.getUTCMonth(),
+          wib.getUTCDate(),
+          wib.getUTCHours(),
+          wib.getUTCMinutes(),
+          true,
+        );
+      }
+    }
+
+    const isoMatch = val.match(
+      /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[T\s]+(?:pukul\s+)?(\d{1,2})[:.](\d{2})(?:[:.]\d{2})?)?/i,
+    );
+    if (isoMatch) {
+      return buildOutput(
+        Number(isoMatch[1]),
+        Number(isoMatch[2]) - 1,
+        Number(isoMatch[3]),
+        Number(isoMatch[4]),
+        Number(isoMatch[5]),
+        isoMatch[4] !== undefined && isoMatch[5] !== undefined,
+      );
+    }
+
+    const dmyMatch = val.match(
+      /^(\d{1,2})[-/](\d{1,2})[-/](\d{4})(?:[T\s]+(?:pukul\s+)?(\d{1,2})[:.](\d{2})(?:[:.]\d{2})?)?/i,
+    );
+    if (dmyMatch) {
+      return buildOutput(
+        Number(dmyMatch[3]),
+        Number(dmyMatch[2]) - 1,
+        Number(dmyMatch[1]),
+        Number(dmyMatch[4]),
+        Number(dmyMatch[5]),
+        dmyMatch[4] !== undefined && dmyMatch[5] !== undefined,
+      );
+    }
+
+    const textMatch = val.match(
+      /(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})(?:[,\s]+(?:pukul\s+)?(\d{1,2})[:.](\d{2})(?:[:.]\d{2})?)?/i,
+    );
+    if (textMatch) {
+      const mIdx = bulanMap[textMatch[2].toLowerCase()];
+      if (mIdx !== undefined) {
+        return buildOutput(
+          Number(textMatch[3]),
+          mIdx,
+          Number(textMatch[1]),
+          Number(textMatch[4]),
+          Number(textMatch[5]),
+          textMatch[4] !== undefined && textMatch[5] !== undefined,
+        );
+      }
+    }
+
+    const fallbackDate = new Date(val);
+    if (!Number.isNaN(fallbackDate.getTime())) {
+      const hasTime = /\d{1,2}[:.]\d{2}/.test(val);
+      if (/(GMT|UTC|[+-]\d{2}:?\d{2})/i.test(val)) {
+        const wib = new Date(fallbackDate.getTime() + 7 * 60 * 60 * 1000);
+        return buildOutput(
+          wib.getUTCFullYear(),
+          wib.getUTCMonth(),
+          wib.getUTCDate(),
+          wib.getUTCHours(),
+          wib.getUTCMinutes(),
+          hasTime,
+        );
+      }
+      return buildOutput(
+        fallbackDate.getFullYear(),
+        fallbackDate.getMonth(),
+        fallbackDate.getDate(),
+        fallbackDate.getHours(),
+        fallbackDate.getMinutes(),
+        hasTime,
+      );
+    }
+
     return /\bWIB\b/i.test(val) ? val : `${val} WIB`;
   }
 

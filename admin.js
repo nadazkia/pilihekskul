@@ -1,167 +1,404 @@
-let adminToken = null;
-let dashboardData = null;
+(() => {
+  "use strict";
 
-function showLoader(msg) {
-  document.getElementById('loader-text').textContent = msg || 'Memproses...';
-  document.getElementById('global-loader').classList.remove('hidden');
-}
-function hideLoader() { document.getElementById('global-loader').classList.add('hidden'); }
-function escapeHtml(str) {
-  return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
-}
-async function apiPost(body) {
-  const res = await fetch(API_BASE_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify(body)
-  });
-  return res.json();
-}
+  const API_URL = String(
+    window.API_BASE_URL ||
+      (window.APP_CONFIG && window.APP_CONFIG.API_BASE_URL) ||
+      (window.CONFIG && window.CONFIG.API_BASE_URL) ||
+      "https://pilihekskul.nadazkia18.workers.dev",
+  )
+    .trim()
+    .replace(/\/+$/, "");
 
-async function adminLogin() {
-  const pin = document.getElementById('admin-pin-input').value.trim();
-  const err = document.getElementById('admin-login-err');
-  err.classList.add('hidden');
-  showLoader('Memverifikasi PIN...');
-  try {
-    const res = await apiPost({ action: 'admin_login', pin });
-    hideLoader();
-    if (!res.ok) { err.textContent = res.message; err.classList.remove('hidden'); return; }
-    adminToken = res.token;
-    document.getElementById('admin-login-card').classList.add('hidden');
-    document.getElementById('admin-app').classList.remove('hidden');
-    loadDashboard();
-  } catch (e) {
-    hideLoader();
-    err.textContent = 'Gagal terhubung ke server API.';
-    err.classList.remove('hidden');
-  }
-}
+  const TOKEN_KEY = "pilihekskul_admin_token_v1";
+  let token = "";
+  let cache = null;
 
-async function adminDoLogout() {
-  try { await apiPost({ action: 'admin_logout', token: adminToken }); } catch (e) {}
-  adminToken = null;
-  location.reload();
-}
-
-async function loadDashboard() {
-  showLoader('Memuat statistik...');
-  try {
-    const res = await apiPost({ action: 'admin_dashboard', token: adminToken });
-    hideLoader();
-    if (!res.ok) return alert(res.message || 'Gagal memuat dashboard');
-    dashboardData = res;
-    const st = res.statistik;
-    document.getElementById('stats-grid').innerHTML = `
-      <div class="stat-box"><div class="num">${st.totalSiswaAktif}</div><div class="lbl">Total Siswa Aktif</div></div>
-      <div class="stat-box"><div class="num">${st.sudahMemilih}</div><div class="lbl">Sudah Memilih</div></div>
-      <div class="stat-box"><div class="num">${st.belumMemilih}</div><div class="lbl">Belum Memilih</div></div>
-      <div class="stat-box"><div class="num">${st.persenPartisipasi}%</div><div class="lbl">Partisipasi</div></div>
-      <div class="stat-box"><div class="num">${st.totalPagi}</div><div class="lbl">Pilihan Pagi</div></div>
-      <div class="stat-box"><div class="num">${st.totalSiang}</div><div class="lbl">Pilihan Siang</div></div>
-    `;
-    const b = document.getElementById('admin-reg-badge');
-    b.textContent = 'STATUS: ' + res.statusInfo.label;
-    b.className = 'status-pill ' + (res.statusInfo.isOpen ? 'pill-green' : 'pill-red');
-    document.getElementById('set-status').value = res.pengaturan.STATUS_PENDAFTARAN || 'BUKA';
-    document.getElementById('set-koreksi').value = res.pengaturan.FITUR_KOREKSI || 'AKTIF';
-    document.getElementById('set-mulai').value = res.pengaturan.TANGGAL_MULAI || '';
-    document.getElementById('set-selesai').value = res.pengaturan.TANGGAL_SELESAI || '';
-    renderRekap();
-    renderSiswa();
-  } catch (e) {
-    hideLoader();
-    alert('Sesi berakhir atau gagal menghubungi API.');
-  }
-}
-
-function showTab(id, btn) {
-  document.querySelectorAll('.admin-tab').forEach(el => el.classList.add('hidden'));
-  document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
-  document.getElementById(id).classList.remove('hidden');
-  btn.classList.add('active');
-}
-
-function renderRekap() {
-  if (!dashboardData) return;
-  const f = document.getElementById('filter-sesi').value;
-  const rows = dashboardData.rekapEkskul.filter(e => !f || e.sesi === f);
-  document.getElementById('tbody-rekap').innerHTML = rows.map(e => {
-    const nextSt = e.status === 'AKTIF' ? 'NONAKTIF' : 'AKTIF';
-    return `<tr><td><strong>${escapeHtml(e.nama)}</strong></td><td>${escapeHtml(e.sesi)}</td><td>${e.jumlah}</td><td>${e.persen}%</td>
-      <td><span class="status-pill ${e.status === 'AKTIF' ? 'pill-green' : 'pill-red'}">${e.status}</span></td>
-      <td><button class="btn btn-outline btn-sm" onclick="toggleEkskul('${e.id}','${nextSt}')">${nextSt}</button></td></tr>`;
-  }).join('');
-}
-
-function renderSiswa() {
-  if (!dashboardData) return;
-  const q = document.getElementById('admin-search-siswa').value.trim().toLowerCase();
-  const fs = document.getElementById('admin-filter-status').value;
-  const rows = dashboardData.dataSiswa.filter(s => {
-    if (q && !s.nama.toLowerCase().includes(q) && !s.kelas.toLowerCase().includes(q)) return false;
-    if (fs === 'SUDAH' && !s.sudahMemilih) return false;
-    if (fs === 'BELUM' && s.sudahMemilih) return false;
-    return true;
-  });
-  document.getElementById('tbody-siswa').innerHTML = rows.slice(0, 200).map(s => `
-    <tr><td>${escapeHtml(s.nama)}</td><td>${escapeHtml(s.kelas)}</td>
-    <td><span class="status-pill ${s.sudahMemilih ? 'pill-green' : 'pill-amber'}">${s.sudahMemilih ? 'Sudah' : 'Belum'}</span></td>
-    <td>${escapeHtml(s.pagi)}</td><td>${escapeHtml(s.siang)}</td><td>${escapeHtml(s.waktu)}</td></tr>
-  `).join('');
-}
-
-async function toggleEkskul(idEkskul, newStatus) {
-  if (!confirm(`Ubah status ${idEkskul} menjadi ${newStatus}?`)) return;
-  showLoader('Memperbarui...');
-  const res = await apiPost({ action: 'admin_toggle_ekskul', token: adminToken, idEkskul, newStatus });
-  hideLoader();
-  alert(res.message);
-  loadDashboard();
-}
-
-async function savePengaturan() {
-  const updates = {
-    STATUS_PENDAFTARAN: document.getElementById('set-status').value,
-    FITUR_KOREKSI: document.getElementById('set-koreksi').value,
-    TANGGAL_MULAI: document.getElementById('set-mulai').value.trim(),
-    TANGGAL_SELESAI: document.getElementById('set-selesai').value.trim()
+  const byId = (...ids) => {
+    for (const id of ids) {
+      const el = document.getElementById(id);
+      if (el) return el;
+    }
+    return null;
   };
-  showLoader('Menyimpan...');
-  const res = await apiPost({ action: 'admin_settings', token: adminToken, updates });
-  hideLoader();
-  alert(res.message);
-  loadDashboard();
-}
 
-async function doBackup() {
-  showLoader('Membuat backup...');
-  const res = await apiPost({ action: 'admin_backup', token: adminToken });
-  hideLoader();
-  alert(res.ok ? 'Backup berhasil: ' + res.name : res.message);
-}
+  const esc = (v) =>
+    String(v ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
 
-function exportCsv(type) {
-  if (!dashboardData) return;
-  let csv = '';
-  if (type === 'rekap') {
-    csv = 'ID,Nama Ekskul,Sesi,Jam,Jumlah,Persen,Status
-' +
-      dashboardData.rekapEkskul.map(e => `"${e.id}","${e.nama}","${e.sesi}","${e.jam}",${e.jumlah},${e.persen},"${e.status}"`).join('
-');
-  } else if (type === 'belum') {
-    csv = 'ID Siswa,Nama,Kelas
-' +
-      dashboardData.dataSiswa.filter(s => !s.sudahMemilih).map(s => `"${s.id}","${s.nama}","${s.kelas}"`).join('
-');
-  } else {
-    csv = 'ID Siswa,Nama,Kelas,Status,Pagi,Siang,Waktu Submit
-' +
-      dashboardData.dataSiswa.map(s => `"${s.id}","${s.nama}","${s.kelas}","${s.sudahMemilih ? 'Sudah' : 'Belum'}","${s.pagi}","${s.siang}","${s.waktu}"`).join('
-');
+  const notify = (msg, isError = false) => {
+    const el = byId("adminToast", "toast", "alertBox");
+    if (el) {
+      el.textContent = msg;
+      el.classList.remove("hidden", "error", "success");
+      el.classList.add(isError ? "error" : "success");
+    } else if (isError) {
+      console.error("[Admin]", msg);
+    }
+  };
+
+  const setBusy = (busy) => {
+    const loader = byId("adminLoader", "loader");
+    if (loader) loader.classList.toggle("hidden", !busy);
+    document.querySelectorAll("button[data-admin-action]").forEach((b) => {
+      b.disabled = busy;
+    });
+  };
+
+  const setToken = (val) => {
+    token = String(val || "").trim();
+    try {
+      token
+        ? sessionStorage.setItem(TOKEN_KEY, token)
+        : sessionStorage.removeItem(TOKEN_KEY);
+    } catch (_) {}
+  };
+
+  const getToken = () => {
+    try {
+      return String(sessionStorage.getItem(TOKEN_KEY) || "").trim();
+    } catch (_) {
+      return "";
+    }
+  };
+
+  const setLoggedInView = (loggedIn) => {
+    const loginEl = byId("loginSection", "adminLoginCard", "loginBox");
+    const dashEl = byId("dashboardSection", "adminDashboard", "dashboardBox");
+    if (loginEl) loginEl.classList.toggle("hidden", loggedIn);
+    if (dashEl) dashEl.classList.toggle("hidden", !loggedIn);
+  };
+
+  async function apiPost(payload) {
+    const res = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload),
+    });
+
+    const raw = await res.text();
+    let data;
+    try {
+      data = JSON.parse(raw);
+    } catch (_) {
+      throw new Error(`Respons server bukan JSON valid (HTTP ${res.status}).`);
+    }
+
+    if (!res.ok || !data || data.ok === false) {
+      throw new Error(
+        (data && data.message) || `Permintaan gagal (HTTP ${res.status}).`,
+      );
+    }
+    return data;
   }
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-  a.download = `ekskul_${type}_${new Date().toISOString().slice(0,10)}.csv`;
-  a.click();
-}
+
+  const SETTING_FIELDS = {
+    cfgNamaAplikasi: "NAMA_APLIKASI",
+    cfgSemester: "SEMESTER",
+    cfgTahunAjaran: "TAHUN_AJARAN",
+    cfgTanggalMulai: "TANGGAL_MULAI",
+    cfgTanggalSelesai: "TANGGAL_SELESAI",
+    cfgZonaWaktu: "ZONA_WAKTU",
+    cfgStatusPendaftaran: "STATUS_PENDAFTARAN",
+    cfgFiturKoreksi: "FITUR_KOREKSI",
+  };
+
+  function renderDashboard(data) {
+    const s = data.statistik || {};
+    const stats = {
+      statTotalSiswa: s.totalSiswaAktif ?? 0,
+      statSudahMemilih: s.sudahMemilih ?? 0,
+      statBelumMemilih: s.belumMemilih ?? 0,
+      statPersen: `${s.persenPartisipasi ?? 0}%`,
+      statTotalPagi: s.totalPagi ?? 0,
+      statTotalSiang: s.totalSiang ?? 0,
+      statStatusPendaftaran: (data.statusInfo && data.statusInfo.label) || "-",
+    };
+    Object.entries(stats).forEach(([id, val]) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = String(val);
+    });
+
+    const p = data.pengaturan || {};
+    Object.entries(SETTING_FIELDS).forEach(([id, key]) => {
+      const el = document.getElementById(id);
+      if (el && p[key] !== undefined) el.value = p[key];
+    });
+
+    const ekskulBody = byId("rekapEkskulBody", "ekskulTableBody");
+    if (ekskulBody) {
+      const list = Array.isArray(data.rekapEkskul) ? data.rekapEkskul : [];
+      ekskulBody.innerHTML = list.length
+        ? list
+            .map((item) => {
+              const aktif = String(item.status || "").toUpperCase() === "AKTIF";
+              const next = aktif ? "NONAKTIF" : "AKTIF";
+              return `<tr>
+                <td>${esc(item.id)}</td>
+                <td>${esc(item.nama)}</td>
+                <td>${esc(item.sesi)}</td>
+                <td>${esc(item.jam || "-")}</td>
+                <td>${esc(item.jumlah ?? 0)} (${esc(item.persen ?? 0)}%)</td>
+                <td>${esc(item.status)}</td>
+                <td><button type="button" data-admin-action="toggle-ekskul" data-ekskul-id="${esc(item.id)}" data-next-status="${next}">${aktif ? "Nonaktifkan" : "Aktifkan"}</button></td>
+              </tr>`;
+            })
+            .join("")
+        : '<tr><td colspan="7">Belum ada data ekstrakurikuler.</td></tr>';
+    }
+
+    renderStudents(data.dataSiswa || []);
+  }
+
+  function renderStudents(rows) {
+    const tbody = byId("dataSiswaBody", "siswaTableBody");
+    if (!tbody) return;
+
+    const filterEl = byId("filterSiswaInput", "searchSiswaAdmin");
+    const q = String((filterEl && filterEl.value) || "")
+      .trim()
+      .toLowerCase();
+
+    const filtered = rows.filter(
+      (r) =>
+        !q ||
+        [r.id, r.nama, r.kelas, r.pagi, r.siang].some((v) =>
+          String(v || "")
+            .toLowerCase()
+            .includes(q),
+        ),
+    );
+
+    tbody.innerHTML = filtered.length
+      ? filtered
+          .map(
+            (r) => `<tr>
+              <td>${esc(r.id)}</td>
+              <td>${esc(r.nama)}</td>
+              <td>${esc(r.kelas)}</td>
+              <td>${esc(r.pagi || "-")}</td>
+              <td>${esc(r.siang || "-")}</td>
+              <td>${r.sudahMemilih ? "Sudah" : "Belum"}</td>
+            </tr>`,
+          )
+          .join("")
+      : '<tr><td colspan="6">Tidak ada data siswa yang cocok.</td></tr>';
+  }
+
+  async function loadDashboard() {
+    if (!token) return setLoggedInView(false);
+    setBusy(true);
+    try {
+      const data = await apiPost({ action: "admin_dashboard", token });
+      cache = data;
+      setLoggedInView(true);
+      renderDashboard(data);
+    } catch (err) {
+      const msg = err.message || "Gagal memuat dashboard admin.";
+      if (/sesi|token|tidak valid|berakhir/i.test(msg)) {
+        setToken("");
+        setLoggedInView(false);
+      }
+      notify(msg, true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function adminLogin(pinOverride) {
+    const pinEl = byId("adminPinInput", "pinInput", "pin");
+    const pin = String(pinOverride ?? (pinEl && pinEl.value) ?? "").trim();
+    if (!pin) {
+      notify("Masukkan PIN admin terlebih dahulu.", true);
+      if (pinEl) pinEl.focus();
+      return false;
+    }
+
+    setBusy(true);
+    try {
+      const res = await apiPost({ action: "admin_login", pin });
+      if (!res.token) throw new Error("Token sesi admin tidak diterima.");
+      setToken(res.token);
+      if (pinEl) pinEl.value = "";
+      notify("Login admin berhasil.");
+      await loadDashboard();
+      return true;
+    } catch (err) {
+      notify(err.message || "Login admin gagal.", true);
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function adminLogout() {
+    const prev = token;
+    setToken("");
+    cache = null;
+    setLoggedInView(false);
+    if (prev) {
+      try {
+        await apiPost({ action: "admin_logout", token: prev });
+      } catch (_) {}
+    }
+    notify("Anda telah keluar dari mode admin.");
+  }
+
+  async function toggleEkskul(idEkskul, newStatus) {
+    if (!token) return;
+    setBusy(true);
+    try {
+      const res = await apiPost({
+        action: "admin_toggle_ekskul",
+        token,
+        idEkskul,
+        newStatus,
+      });
+      notify(res.message || "Status ekstrakurikuler diperbarui.");
+      await loadDashboard();
+    } catch (err) {
+      notify(err.message || "Gagal mengubah status ekskul.", true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveSettings(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    if (!token) return;
+
+    const updates = {};
+    Object.entries(SETTING_FIELDS).forEach(([id, key]) => {
+      const el = document.getElementById(id);
+      if (el) updates[key] = String(el.value || "").trim();
+    });
+
+    setBusy(true);
+    try {
+      const res = await apiPost({ action: "admin_settings", token, updates });
+      notify(res.message || "Pengaturan disimpan.");
+      await loadDashboard();
+    } catch (err) {
+      notify(err.message || "Gagal menyimpan pengaturan.", true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function backupSpreadsheet() {
+    if (!token) return;
+    setBusy(true);
+    try {
+      const res = await apiPost({ action: "admin_backup", token });
+      notify(`Backup berhasil: ${res.name || "Selesai"}`);
+    } catch (err) {
+      notify(err.message || "Gagal membuat backup.", true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function exportStudentsCsv() {
+    const rows = (cache && cache.dataSiswa) || [];
+    if (!rows.length)
+      return notify("Tidak ada data siswa untuk diexport.", true);
+
+    const header = [
+      "ID_SISWA",
+      "NAMA",
+      "KELAS",
+      "EKSKUL_PAGI",
+      "EKSKUL_SIANG",
+      "STATUS_MEMILIH",
+    ];
+    const lines = [
+      header.join(","),
+      ...rows.map((r) =>
+        [
+          r.id,
+          r.nama,
+          r.kelas,
+          r.pagi || "-",
+          r.siang || "-",
+          r.sudahMemilih ? "SUDAH" : "BELUM",
+        ]
+          .map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`)
+          .join(","),
+      ),
+    ];
+
+    const blob = new Blob([lines.join("\n")], {
+      type: "text/csv;charset=utf-8;",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "rekap_pilihan_ekskul.csv";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  Object.assign(window, {
+    adminLogin,
+    adminLogout,
+    loadDashboard,
+    toggleEkskul,
+    saveSettings,
+    backupSpreadsheet,
+    exportStudentsCsv,
+  });
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const loginForm = byId("adminLoginForm", "loginForm");
+    if (loginForm)
+      loginForm.addEventListener(
+        "submit",
+        (e) => (e.preventDefault(), adminLogin()),
+      );
+
+    const btnLogin = byId("btnAdminLogin", "btnLogin");
+    if (btnLogin && !btnLogin.closest("form"))
+      btnLogin.addEventListener("click", () => adminLogin());
+
+    const btnLogout = byId("btnAdminLogout", "btnLogout");
+    if (btnLogout) btnLogout.addEventListener("click", adminLogout);
+
+    const btnRefresh = byId("btnRefreshDashboard", "btnRefresh");
+    if (btnRefresh) btnRefresh.addEventListener("click", loadDashboard);
+
+    const btnBackup = byId("btnBackup", "btnAdminBackup");
+    if (btnBackup) btnBackup.addEventListener("click", backupSpreadsheet);
+
+    const btnExport = byId("btnExportCsv", "btnExport");
+    if (btnExport) btnExport.addEventListener("click", exportStudentsCsv);
+
+    const settingsForm = byId("settingsForm", "adminSettingsForm");
+    if (settingsForm) settingsForm.addEventListener("submit", saveSettings);
+
+    const btnSave = document.getElementById("btnSaveSettings");
+    if (btnSave && !btnSave.closest("form"))
+      btnSave.addEventListener("click", saveSettings);
+
+    const filterEl = byId("filterSiswaInput", "searchSiswaAdmin");
+    if (filterEl)
+      filterEl.addEventListener(
+        "input",
+        () => cache && renderStudents(cache.dataSiswa || []),
+      );
+
+    document.addEventListener("click", (e) => {
+      const btn = e.target.closest('button[data-admin-action="toggle-ekskul"]');
+      if (!btn) return;
+      toggleEkskul(btn.dataset.ekskulId, btn.dataset.nextStatus);
+    });
+
+    token = getToken();
+    token ? loadDashboard() : setLoggedInView(false);
+  });
+})();

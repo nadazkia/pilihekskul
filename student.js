@@ -450,7 +450,7 @@
     const a = parseTimeRange(state.chosenPagi.jam);
     const b = parseTimeRange(state.chosenSiang.jam);
     if (a && b && a.start < b.end && b.start < a.end) {
-      return `Bentrok jadwal terdeteksi: ${escapeHtml(state.chosenPagi.nama)} (${escapeHtml(state.chosenPagi.jam)}) bertabrakan dengan ${escapeHtml(state.chosenSiang.nama)} (${escapeHtml(state.chosenSiang.jam)}). Silakan sesuaikan pilihan Anda.`;
+      return `Bentrok jadwal terdeteksi: ${escapeHtml(state.chosenPagi.nama)} (${escapeHtml(state.chosenPagi.jam)}) bertabrakan dengan ${escapeHtml(state.chosenSiang.nama)} (${escapeHtml(state.chosenSiang.jam)}). Silakan sesuaikan pilihan Kamu.`;
     }
     return "";
   }
@@ -726,7 +726,7 @@
     if (q.length < 2) {
       state.searchResults = [];
       renderDropdownMessage(
-        "Ketik minimal 2 huruf nama atau kelas Anda untuk mencari.",
+        "Ketik minimal 2 huruf nama atau kelas Kamu untuk mencari.",
       );
       return;
     }
@@ -910,8 +910,8 @@
       const headingEl = $("done-heading");
       if (headingEl) {
         headingEl.textContent = res.isReplacement
-          ? "Pilihan ekstrakurikuler Anda berhasil diperbarui!"
-          : "Terima kasih, pilihan Anda telah tercatat!";
+          ? "Pilihan ekstrakurikuler Kamu berhasil diperbarui!"
+          : "Terima kasih, pilihan Kamu telah tercatat!";
       }
 
       const rows = [

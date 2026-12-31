@@ -145,15 +145,33 @@
       <div class="confirm-inline-box">
         <div class="confirm-inline-title">Ringkasan Pilihan Kamu</div>
         <div class="confirm-inline-grid">
-          <div class="confirm-inline-item">
-            <span class="confirm-inline-label">Sesi Pagi</span>
+          <div id="summary-item-pagi" class="confirm-inline-item is-empty">
+            <div class="confirm-inline-item-head">
+              <span class="confirm-inline-label">Sesi Pagi</span>
+              <span id="summary-badge-pagi" class="status-pill pill-yellow pill-xs">Tidak memilih</span>
+            </div>
             <strong id="summary-pagi">Tidak memilih</strong>
           </div>
-          <div class="confirm-inline-item">
-            <span class="confirm-inline-label">Sesi Siang</span>
+          <div id="summary-item-siang" class="confirm-inline-item is-empty">
+            <div class="confirm-inline-item-head">
+              <span class="confirm-inline-label">Sesi Siang</span>
+              <span id="summary-badge-siang" class="status-pill pill-yellow pill-xs">Tidak memilih</span>
+            </div>
             <strong id="summary-siang">Tidak memilih</strong>
           </div>
         </div>
+
+        <label id="commitment-box" class="commitment-check" for="agree-commitment">
+          <input id="agree-commitment" type="checkbox" class="commitment-checkbox">
+          <span class="commitment-copy">
+            <span class="commitment-title">Pernyataan Komitmen Pilihanmu</span>
+            <span class="commitment-desc">Pilihanmu adalah tanggung jawabmu. Pastikan ekskul yang kamu pilih sudah
+              sesuai dengan minat dan jadwalmu, ya. Dengan ini, kamu berjanji pada diri sendiri untuk hadir secara
+              konsisten, aktif berkontribusi, dan menyelesaikan apa yang sudah kamu mulai.</span>
+          </span>
+        </label>
+        <p id="commitment-hint" class="commitment-hint hidden">Centang pernyataan komitmen di atas untuk mengaktifkan
+          tombol <strong>Simpan Pilihan</strong>.</p>
       </div>
 
       <div class="btn-row btn-row-between">
@@ -205,13 +223,6 @@
         <p id="thanks-student-name" class="thanks-student hidden"></p>
         <p class="thanks-lead">Pilihan ekstrakurikuler kamu sudah berhasil tersimpan. Sampai jumpa di latihan perdana!
         </p>
-      </div>
-
-      <div class="thanks-commitment">
-        <div class="thanks-commitment-label">Komitmen Pilihanmu</div>
-        <p>Pilihanmu adalah tanggung jawabmu. Pastikan ekskul yang kamu pilih sudah sesuai dengan minat dan jadwalmu,
-          ya. Dengan ini, kamu berjanji pada diri sendiri untuk hadir secara konsisten, aktif berkontribusi, dan
-          menyelesaikan apa yang sudah kamu mulai.</p>
       </div>
 
       <div id="thanks-deadline-note" class="thanks-note">

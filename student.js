@@ -567,6 +567,38 @@
     updateSelectionSummary();
   }
 
+  function isEmptyChoice(value) {
+    const text = String(value ?? "").trim().toLowerCase();
+    return (
+      !text ||
+      text === "-" ||
+      text === "tidak memilih" ||
+      text === "kosong" ||
+      text === "tidak ada"
+    );
+  }
+
+  function updateSummaryCard(sesiKey, chosenObj) {
+    const itemEl = $(`summary-item-${sesiKey}`);
+    const badgeEl = $(`summary-badge-${sesiKey}`);
+    const valueEl = $(`summary-${sesiKey}`);
+    const hasChoice = Boolean(chosenObj);
+
+    if (itemEl) {
+      itemEl.classList.toggle("is-selected", hasChoice);
+      itemEl.classList.toggle("is-empty", !hasChoice);
+    }
+    if (badgeEl) {
+      badgeEl.textContent = hasChoice ? "Dipilih" : "Tidak memilih";
+      badgeEl.className = `status-pill ${hasChoice ? "pill-green" : "pill-yellow"} pill-xs`;
+    }
+    if (valueEl) {
+      valueEl.textContent = hasChoice
+        ? `${chosenObj.nama}${chosenObj.jam ? ` (${chosenObj.jam})` : ""}`
+        : "Tidak memilih";
+    }
+  }
+
   function updateSelectionSummary() {
     const count = (state.chosenPagi ? 1 : 0) + (state.chosenSiang ? 1 : 0);
     const counterText = $("counter-text");
@@ -589,26 +621,31 @@
       counterChips.innerHTML = chips.join("");
     }
 
-    const summaryPagi = $("summary-pagi");
-    const summarySiang = $("summary-siang");
-    if (summaryPagi) {
-      summaryPagi.textContent = state.chosenPagi
-        ? `${state.chosenPagi.nama}${state.chosenPagi.jam ? ` (${state.chosenPagi.jam})` : ""}`
-        : "Tidak memilih";
-    }
-    if (summarySiang) {
-      summarySiang.textContent = state.chosenSiang
-        ? `${state.chosenSiang.nama}${state.chosenSiang.jam ? ` (${state.chosenSiang.jam})` : ""}`
-        : "Tidak memilih";
-    }
+    updateSummaryCard("pagi", state.chosenPagi);
+    updateSummaryCard("siang", state.chosenSiang);
 
     const conflictMsg = checkScheduleConflict();
     showAlert("conflict-alert", conflictMsg, "err");
 
+    const agreeCb = $("agree-commitment");
+    const commitBox = $("commitment-box");
+    const commitHint = $("commitment-hint");
+    const committed = Boolean(agreeCb && agreeCb.checked);
+    if (commitBox) commitBox.classList.toggle("is-checked", committed);
+    if (commitHint) {
+      commitHint.classList.toggle(
+        "hidden",
+        !(count > 0 && !conflictMsg && isRegistrationOpen() && !committed),
+      );
+    }
+
     const saveBtn = $("btn-simpan-pilihan");
     if (saveBtn && !state.submitting) {
       saveBtn.disabled =
-        count === 0 || Boolean(conflictMsg) || !isRegistrationOpen();
+        count === 0 ||
+        Boolean(conflictMsg) ||
+        !isRegistrationOpen() ||
+        !committed;
     }
   }
 
@@ -854,6 +891,8 @@
     state.selectedStudent = s;
     state.chosenPagi = null;
     state.chosenSiang = null;
+    const agreeCb = $("agree-commitment");
+    if (agreeCb) agreeCb.checked = false;
     updateSelectedPreview(s);
 
     const namaEl = $("siswa-nama");
@@ -922,6 +961,17 @@
       return;
     }
 
+    const agreeCb = $("agree-commitment");
+    if (!agreeCb || !agreeCb.checked) {
+      showAlert(
+        "pilihan-alert",
+        "Silakan baca dan centang pernyataan komitmen terlebih dahulu sebelum menyimpan pilihan.",
+        "warn",
+      );
+      if (agreeCb) agreeCb.focus();
+      return;
+    }
+
     const btn = $("btn-simpan-pilihan");
     state.submitting = true;
     setButtonLoading(btn, true, "Menyimpan pilihan...", "Simpan Pilihan");
@@ -959,34 +1009,53 @@
           : "Terima kasih, pilihan Kamu telah tercatat!";
       }
 
+      const pagiVal =
+        t.pagi || (state.chosenPagi ? state.chosenPagi.nama : "Tidak memilih");
+      const siangVal =
+        t.siang ||
+        (state.chosenSiang ? state.chosenSiang.nama : "Tidak memilih");
+
       const rows = [
-        t.idTransaksi ? ["No. Bukti", t.idTransaksi] : null,
-        ["Nama Siswa", t.nama || state.selectedStudent.nama || "-"],
-        ["Kelas", t.kelas || state.selectedStudent.kelas || "-"],
-        [
-          "Sesi Pagi",
-          t.pagi ||
-            (state.chosenPagi ? state.chosenPagi.nama : "Tidak memilih"),
-        ],
-        [
-          "Sesi Siang",
-          t.siang ||
-            (state.chosenSiang ? state.chosenSiang.nama : "Tidak memilih"),
-        ],
-        ["Waktu Kirim", t.waktu || new Date().toLocaleString("id-ID") + " WIB"],
+        t.idTransaksi ? { label: "No. Bukti", value: t.idTransaksi } : null,
+        { label: "Nama Siswa", value: t.nama || state.selectedStudent.nama || "-" },
+        { label: "Kelas", value: t.kelas || state.selectedStudent.kelas || "-" },
+        {
+          label: "Sesi Pagi",
+          value: isEmptyChoice(pagiVal) ? "Tidak memilih" : pagiVal,
+          choiceState: isEmptyChoice(pagiVal) ? "empty" : "selected",
+        },
+        {
+          label: "Sesi Siang",
+          value: isEmptyChoice(siangVal) ? "Tidak memilih" : siangVal,
+          choiceState: isEmptyChoice(siangVal) ? "empty" : "selected",
+        },
+        {
+          label: "Waktu Kirim",
+          value: t.waktu || new Date().toLocaleString("id-ID") + " WIB",
+        },
       ].filter(Boolean);
 
       const summaryEl = $("bukti-ringkasan");
       if (summaryEl) {
         summaryEl.innerHTML = rows
-          .map(
-            ([label, value]) => `
-              <div class="receipt-row">
-                <span class="receipt-label">${escapeHtml(label)}</span>
-                <strong class="receipt-value">${escapeHtml(value)}</strong>
+          .map((row) => {
+            const stateClass = row.choiceState ? ` is-${row.choiceState}` : "";
+            const pillHtml =
+              row.choiceState === "selected"
+                ? '<span class="status-pill pill-green pill-xs">Dipilih</span>'
+                : row.choiceState === "empty"
+                  ? '<span class="status-pill pill-yellow pill-xs">Tidak memilih</span>'
+                  : "";
+            return `
+              <div class="receipt-row${stateClass}">
+                <span class="receipt-label">${escapeHtml(row.label)}</span>
+                <div class="receipt-value-wrap">
+                  <strong class="receipt-value">${escapeHtml(row.value)}</strong>
+                  ${pillHtml}
+                </div>
               </div>
-            `,
-          )
+            `;
+          })
           .join("");
       }
 
@@ -1016,6 +1085,8 @@
     if (searchInput) searchInput.value = "";
     const clearBtn = $("btn-clear-search");
     if (clearBtn) clearBtn.classList.add("hidden");
+    const agreeCb = $("agree-commitment");
+    if (agreeCb) agreeCb.checked = false;
 
     showAlert("nama-alert", "");
     showAlert("pilihan-alert", "");
@@ -1166,6 +1237,14 @@
 
     const btnSelesai = $("btn-selesai");
     if (btnSelesai) btnSelesai.addEventListener("click", finishSelection);
+
+    const agreeCb = $("agree-commitment");
+    if (agreeCb) {
+      agreeCb.addEventListener("change", () => {
+        showAlert("pilihan-alert", "");
+        updateSelectionSummary();
+      });
+    }
   }
 
   Object.assign(window, {

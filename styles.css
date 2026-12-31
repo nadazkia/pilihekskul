@@ -761,21 +761,122 @@ body.app-theme-blue {
   background: #ffffff;
   border: 1px solid var(--dqm-border);
   border-radius: var(--radius-sm);
-  padding: 8px 12px;
+  padding: 10px 13px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 5px;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.confirm-inline-item-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .confirm-inline-label {
-  font-size: 0.75rem;
+  font-size: 0.76rem;
   color: var(--dqm-muted);
-  font-weight: 600;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
 }
 
 .confirm-inline-item strong {
   color: var(--dqm-navy);
-  font-size: 0.92rem;
+  font-size: 0.94rem;
+}
+
+.confirm-inline-item.is-selected {
+  background: var(--ok-bg);
+  border-color: var(--ok-border);
+  border-left: 4px solid #198754;
+}
+
+.confirm-inline-item.is-selected strong {
+  color: var(--ok-text);
+}
+
+.confirm-inline-item.is-empty {
+  background: var(--warn-bg);
+  border-color: var(--warn-border);
+  border-left: 4px solid #d97706;
+}
+
+.confirm-inline-item.is-empty strong {
+  color: var(--warn-text);
+  font-style: italic;
+  font-weight: 700;
+}
+
+/* Commitment Checkbox */
+.commitment-check {
+  margin-top: 14px;
+  padding: 13px 14px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--info-border);
+  background: var(--info-bg);
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.commitment-check:hover {
+  border-color: var(--dqm-blue);
+}
+
+.commitment-check:focus-within {
+  box-shadow: var(--shadow-focus);
+}
+
+.commitment-check.is-checked {
+  background: var(--ok-bg);
+  border-color: var(--ok-border);
+}
+
+.commitment-checkbox {
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  flex-shrink: 0;
+  accent-color: #198754;
+  cursor: pointer;
+}
+
+.commitment-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.commitment-title {
+  font-size: 0.8rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--dqm-navy);
+}
+
+.commitment-check.is-checked .commitment-title {
+  color: var(--ok-text);
+}
+
+.commitment-desc {
+  font-size: 0.89rem;
+  line-height: 1.55;
+  color: var(--dqm-text);
+  font-weight: 500;
+}
+
+.commitment-hint {
+  margin: 8px 0 0;
+  font-size: 0.82rem;
+  color: var(--warn-text);
+  font-weight: 600;
 }
 
 /* Receipt Card (Step 3) */
@@ -813,10 +914,42 @@ body.app-theme-blue {
   border-bottom: none;
 }
 
+.receipt-row.is-selected {
+  background: var(--ok-bg);
+  border-left: 4px solid #198754;
+}
+
+.receipt-row.is-selected .receipt-label,
+.receipt-row.is-selected .receipt-value {
+  color: var(--ok-text);
+}
+
+.receipt-row.is-empty {
+  background: var(--warn-bg);
+  border-left: 4px solid #d97706;
+}
+
+.receipt-row.is-empty .receipt-label,
+.receipt-row.is-empty .receipt-value {
+  color: var(--warn-text);
+}
+
+.receipt-row.is-empty .receipt-value {
+  font-style: italic;
+}
+
 .receipt-label {
   font-size: 0.86rem;
   color: var(--dqm-muted);
   font-weight: 600;
+}
+
+.receipt-value-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .receipt-value {
@@ -893,31 +1026,6 @@ body.app-theme-blue {
   line-height: 1.55;
 }
 
-.thanks-commitment {
-  background: var(--dqm-surface-soft);
-  border: 1px solid var(--dqm-border);
-  border-left: 4px solid var(--dqm-blue);
-  border-radius: var(--radius-md);
-  padding: 15px 18px;
-  margin-bottom: 14px;
-}
-
-.thanks-commitment-label {
-  font-size: 0.74rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--dqm-blue);
-  margin-bottom: 6px;
-}
-
-.thanks-commitment p {
-  margin: 0;
-  font-size: 0.92rem;
-  line-height: 1.65;
-  color: var(--dqm-text);
-}
-
 .thanks-note {
   display: flex;
   align-items: flex-start;
@@ -990,10 +1098,6 @@ body.app-theme-blue {
 @media (max-width: 640px) {
   .card-thanks {
     padding: 24px 16px 20px;
-  }
-
-  .thanks-commitment {
-    padding: 13px 14px;
   }
 
   .thanks-contact {
@@ -1572,7 +1676,9 @@ tbody tr:hover {
 
   .pct-bar,
   .pct-fill,
-  .status-pill {
+  .status-pill,
+  .receipt-row.is-selected,
+  .receipt-row.is-empty {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }

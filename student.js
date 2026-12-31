@@ -898,7 +898,7 @@
         );
       }
 
-      const t = res.bukti || {};
+      const t = res.transaksi || {};
       const badgeEl = $("bukti-badge");
       if (badgeEl) {
         badgeEl.textContent = res.isReplacement
@@ -915,7 +915,7 @@
       }
 
       const rows = [
-        t.idBukti ? ["No. Bukti", t.idBukti] : null,
+        t.idTransaksi ? ["No. Bukti", t.idTransaksi] : null,
         ["Nama Siswa", t.nama || state.selectedStudent.nama || "-"],
         ["Kelas", t.kelas || state.selectedStudent.kelas || "-"],
         [

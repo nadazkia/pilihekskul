@@ -210,13 +210,18 @@
   }
 
   async function adminLogin(pinOverride) {
-    const pinEl = byId("adminPinInput", "pinInput", "pin");
-    const pin = String(pinOverride ?? (pinEl && pinEl.value) ?? "").trim();
+    const rawOverride =
+    pinOverride && typeof pinOverride === 'object' ? '' : pinOverride;
+
+    const pinEl =
+      byId('admin-pin-input','adminPinInput', 'pinInput', 'pin', 'adminPin', 'inputPin', 'pinCode') ||
+      document.querySelector('#adminLoginForm input, #loginForm input, input[type="password"]');
+
+    const pin = String(rawOverride ?? (pinEl && pinEl.value) ?? '').trim();
     if (!pin) {
-      notify("Masukkan PIN admin terlebih dahulu.", true);
+      notify('Masukkan PIN admin terlebih dahulu.', true);
       if (pinEl) pinEl.focus();
       return false;
-    }
 
     setBusy(true);
     try {

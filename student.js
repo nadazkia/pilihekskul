@@ -327,12 +327,42 @@
 
   function finishSelection() {
     const heading = $("thanks-heading");
+    const studentEl = $("thanks-student-name");
+    const deadlineNote = $("thanks-deadline-note");
+    const deadlineText = $("thanks-deadline-text");
+
     const studentName = state.selectedStudent && state.selectedStudent.nama;
+    const studentClass = state.selectedStudent && state.selectedStudent.kelas;
     if (heading) {
-      heading.textContent = studentName
-        ? `Terima kasih, ${studentName}!`
-        : "Terima kasih!";
+      heading.textContent = "Syukron, jazakumullah khair!";
     }
+    if (studentEl) {
+      if (studentName) {
+        studentEl.textContent = studentClass
+          ? `${studentName} • Kelas ${studentClass}`
+          : studentName;
+        studentEl.classList.remove("hidden");
+      } else {
+        studentEl.textContent = "";
+        studentEl.classList.add("hidden");
+      }
+    }
+
+    if (deadlineNote && deadlineText) {
+      const info = state.appInfo || {};
+      const formattedDeadline = formatDeadlineWib(info.tanggalSelesai);
+      if (info.bolehGanti) {
+        deadlineNote.classList.remove("is-locked");
+        deadlineText.innerHTML = formattedDeadline
+          ? `Kamu masih bisa mengganti pilihan ekskul maksimal sampai <strong>${escapeHtml(formattedDeadline)}</strong>.`
+          : "Kamu masih bisa mengganti pilihan ekskul selama periode pendaftaran masih dibuka.";
+      } else {
+        deadlineNote.classList.add("is-locked");
+        deadlineText.textContent =
+          "Pilihan ekstrakurikuler kamu sudah terkunci dan tidak dapat diubah kembali.";
+      }
+    }
+
     state.selectedStudent = null;
     state.chosenPagi = null;
     state.chosenSiang = null;
@@ -1136,9 +1166,6 @@
 
     const btnSelesai = $("btn-selesai");
     if (btnSelesai) btnSelesai.addEventListener("click", finishSelection);
-
-    const btnKembaliAwal = $("btn-kembali-awal");
-    if (btnKembaliAwal) btnKembaliAwal.addEventListener("click", resetFormSiswa);
   }
 
   Object.assign(window, {

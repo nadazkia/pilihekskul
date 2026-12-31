@@ -828,52 +828,177 @@ body.app-theme-blue {
 
 /* Closing Thank-You Card */
 .card-thanks {
+  max-width: 580px;
+  padding: 32px 26px 26px;
+  text-align: left;
+  border-top: 4px solid var(--dqm-cyan);
+  background:
+    radial-gradient(circle at top center, rgba(14, 165, 233, 0.08), transparent 48%),
+    var(--dqm-surface);
+  animation: cardFadeIn 0.28s ease-out;
+}
+
+@keyframes cardFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.thanks-hero {
   text-align: center;
-  padding: 28px 24px;
+  padding-bottom: 18px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid #e4eef7;
 }
 
 .thanks-icon {
-  width: 56px;
-  height: 56px;
+  width: 60px;
+  height: 60px;
   margin: 0 auto 14px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.6rem;
-  font-weight: 800;
-  background: var(--ok-bg);
+  background: linear-gradient(135deg, #e6f6ee 0%, #d1f0e0 100%);
   color: var(--ok-text);
   border: 2px solid var(--ok-border);
+  box-shadow: 0 0 0 6px rgba(25, 135, 84, 0.08);
 }
 
 .card-thanks h3 {
-  margin: 0 0 8px;
-  font-size: 1.35rem;
+  margin: 10px 0 4px;
+  font-size: clamp(1.28rem, 2.5vw, 1.5rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
   color: var(--dqm-navy);
 }
 
-.thanks-text {
-  margin: 0 auto 16px;
-  max-width: 460px;
+.thanks-student {
+  margin: 0 0 10px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--dqm-blue);
+}
+
+.thanks-lead {
+  margin: 6px auto 0;
+  max-width: 440px;
   color: var(--dqm-muted);
-  font-size: 0.95rem;
-  line-height: 1.6;
+  font-size: 0.94rem;
+  line-height: 1.55;
+}
+
+.thanks-commitment {
+  background: var(--dqm-surface-soft);
+  border: 1px solid var(--dqm-border);
+  border-left: 4px solid var(--dqm-blue);
+  border-radius: var(--radius-md);
+  padding: 15px 18px;
+  margin-bottom: 14px;
+}
+
+.thanks-commitment-label {
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--dqm-blue);
+  margin-bottom: 6px;
+}
+
+.thanks-commitment p {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.65;
+  color: var(--dqm-text);
+}
+
+.thanks-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 15px;
+  border-radius: var(--radius-sm);
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-border);
+  color: var(--warn-text);
+  font-size: 0.89rem;
+  line-height: 1.5;
+  margin-bottom: 14px;
+}
+
+.thanks-note.is-locked {
+  background: var(--dqm-surface-soft);
+  border-color: var(--dqm-border);
+  color: var(--dqm-muted);
+}
+
+.thanks-note-icon {
+  flex-shrink: 0;
+  margin-top: 2px;
 }
 
 .thanks-contact {
-  max-width: 460px;
-  margin: 0 auto;
-  padding: 12px 16px;
-  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
   background: var(--info-bg);
   border: 1px solid var(--info-border);
   color: var(--info-text);
-  font-size: 0.92rem;
 }
 
-.thanks-contact strong {
+.thanks-contact-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 1px solid var(--info-border);
+  color: var(--dqm-blue);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: var(--shadow-sm);
+}
+
+.thanks-contact-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.thanks-contact-label {
+  font-size: 0.82rem;
+  color: var(--dqm-muted);
+  line-height: 1.4;
+}
+
+.thanks-contact-name {
+  font-size: 0.98rem;
+  font-weight: 800;
   color: var(--dqm-navy);
+}
+
+@media (max-width: 640px) {
+  .card-thanks {
+    padding: 24px 16px 20px;
+  }
+
+  .thanks-commitment {
+    padding: 13px 14px;
+  }
+
+  .thanks-contact {
+    padding: 12px 14px;
+  }
 }
 
 /* Print-only Letterhead */

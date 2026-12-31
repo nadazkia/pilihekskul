@@ -192,16 +192,49 @@
     </section>
 
     <!-- PENUTUP: TERIMA KASIH -->
-    <section id="step-selesai" class="card card-receipt card-thanks hidden">
-      <div class="thanks-icon" aria-hidden="true">&#10003;</div>
-      <h3 id="thanks-heading">Terima kasih!</h3>
-      <p class="thanks-text">Pilihan ekstrakurikuler kamu sudah berhasil tersimpan. Semoga pilihanmu membawa manfaat
-        dan semangat belajar baru.</p>
-      <div class="thanks-contact">
-        Jika ada yang ingin ditanyakan, silakan menghubungi <strong>Ustadzah Nada (PJ Ekskul)</strong>.
+    <section id="step-selesai" class="card card-receipt card-thanks hidden" aria-labelledby="thanks-heading">
+      <div class="thanks-hero">
+        <div class="thanks-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.75"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+        </div>
+        <span class="status-pill pill-green pill-xs">PENDAFTARAN SELESAI</span>
+        <h3 id="thanks-heading">Syukron, jazakumullah khair!</h3>
+        <p id="thanks-student-name" class="thanks-student hidden"></p>
+        <p class="thanks-lead">Pilihan ekstrakurikuler kamu sudah berhasil tersimpan. Sampai jumpa di latihan perdana!
+        </p>
       </div>
-      <div class="btn-row btn-row-center">
-        <button id="btn-kembali-awal" type="button" class="btn btn-outline">Kembali ke Halaman Awal</button>
+
+      <div class="thanks-commitment">
+        <div class="thanks-commitment-label">Komitmen Pilihanmu</div>
+        <p>Pilihanmu adalah tanggung jawabmu. Pastikan ekskul yang kamu pilih sudah sesuai dengan minat dan jadwalmu,
+          ya. Dengan ini, kamu berjanji pada diri sendiri untuk hadir secara konsisten, aktif berkontribusi, dan
+          menyelesaikan apa yang sudah kamu mulai.</p>
+      </div>
+
+      <div id="thanks-deadline-note" class="thanks-note">
+        <svg class="thanks-note-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polyline points="12 6 12 12 16 14"></polyline>
+        </svg>
+        <span id="thanks-deadline-text">Kamu masih bisa mengganti pilihan ekskul sesuai periode pendaftaran yang
+          berlaku.</span>
+      </div>
+
+      <div class="thanks-contact">
+        <div class="thanks-contact-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+          </svg>
+        </div>
+        <div class="thanks-contact-body">
+          <span class="thanks-contact-label">Jika ada yang ingin ditanyakan, silakan menghubungi</span>
+          <strong class="thanks-contact-name">Ustadzah Nada (PJ Ekskul)</strong>
+        </div>
       </div>
     </section>
 

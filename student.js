@@ -313,6 +313,7 @@
       1: "step-nama",
       2: "step-pilihan",
       3: "step-bukti",
+      4: "step-selesai",
     };
     Object.values(map).forEach((id) => {
       const el = $(id);
@@ -1120,7 +1121,10 @@
     if (btnCetak) btnCetak.addEventListener("click", () => window.print());
 
     const btnSelesai = $("btn-selesai");
-    if (btnSelesai) btnSelesai.addEventListener("click", resetFormSiswa);
+    if (btnSelesai) btnSelesai.addEventListener("click", () => goStep(4));
+
+    const btnLihatBukti = $("btn-lihat-bukti");
+    if (btnLihatBukti) btnLihatBukti.addEventListener("click", () => goStep(3));
   }
 
   Object.assign(window, {

@@ -79,21 +79,67 @@
     const val = String(raw || "").trim();
     if (!val) return "";
 
-    const hariList = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
-    const bulanPendek = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+    const hariList = [
+      "Minggu",
+      "Senin",
+      "Selasa",
+      "Rabu",
+      "Kamis",
+      "Jumat",
+      "Sabtu",
+    ];
+    const bulanPendek = [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "Mei",
+      "Jun",
+      "Jul",
+      "Agu",
+      "Sep",
+      "Okt",
+      "Nov",
+      "Des",
+    ];
     const bulanMap = {
-      jan: 0, januari: 0, january: 0,
-      feb: 1, februari: 1, february: 1,
-      mar: 2, maret: 2, march: 2,
-      apr: 3, april: 3,
-      mei: 4, may: 4,
-      jun: 5, juni: 5, june: 5,
-      jul: 6, juli: 6, july: 6,
-      agu: 7, agt: 7, agustus: 7, aug: 7, august: 7,
-      sep: 8, sept: 8, september: 8,
-      okt: 9, oktober: 9, oct: 9, october: 9,
-      nov: 10, november: 10,
-      des: 11, desember: 11, dec: 11, december: 11,
+      jan: 0,
+      januari: 0,
+      january: 0,
+      feb: 1,
+      februari: 1,
+      february: 1,
+      mar: 2,
+      maret: 2,
+      march: 2,
+      apr: 3,
+      april: 3,
+      mei: 4,
+      may: 4,
+      jun: 5,
+      juni: 5,
+      june: 5,
+      jul: 6,
+      juli: 6,
+      july: 6,
+      agu: 7,
+      agt: 7,
+      agustus: 7,
+      aug: 7,
+      august: 7,
+      sep: 8,
+      sept: 8,
+      september: 8,
+      okt: 9,
+      oktober: 9,
+      oct: 9,
+      october: 9,
+      nov: 10,
+      november: 10,
+      des: 11,
+      desember: 11,
+      dec: 11,
+      december: 11,
     };
 
     const pad2 = (n) => String(n).padStart(2, "0");
@@ -108,7 +154,10 @@
     };
 
     // 1. ISO dengan timezone eksplisit (Z atau +HH:MM / -HH:MM) -> konversi ke WIB (UTC+7)
-    if (/(Z|[+-]\d{2}:?\d{2})$/i.test(val) && /^\d{4}-\d{2}-\d{2}[T\s]/.test(val)) {
+    if (
+      /(Z|[+-]\d{2}:?\d{2})$/i.test(val) &&
+      /^\d{4}-\d{2}-\d{2}[T\s]/.test(val)
+    ) {
       const parsed = new Date(val);
       if (!Number.isNaN(parsed.getTime())) {
         const wib = new Date(parsed.getTime() + 7 * 60 * 60 * 1000);
@@ -285,7 +334,8 @@
     const badge = $("reg-status-badge");
     if (badge) {
       const open = Boolean(info.status && info.status.isOpen);
-      const label = (info.status && info.status.label) || (open ? "BUKA" : "TUTUP");
+      const label =
+        (info.status && info.status.label) || (open ? "BUKA" : "TUTUP");
       badge.textContent = `STATUS: ${label}`;
       badge.className = `status-pill ${open ? "pill-green" : "pill-red"}`;
     }
@@ -346,13 +396,22 @@
 
   function getEkskulQuotaInfo(item) {
     const rawStatus = String(item.status || "AKTIF").toUpperCase();
-    const isInactive = rawStatus === "NONAKTIF" || rawStatus === "TUTUP" || item.aktif === false;
+    const isInactive =
+      rawStatus === "NONAKTIF" || rawStatus === "TUTUP" || item.aktif === false;
 
     let sisa = null;
-    if (item.sisaKuota !== undefined && item.sisaKuota !== null && item.sisaKuota !== "") {
+    if (
+      item.sisaKuota !== undefined &&
+      item.sisaKuota !== null &&
+      item.sisaKuota !== ""
+    ) {
       const n = Number(item.sisaKuota);
       if (Number.isFinite(n)) sisa = n;
-    } else if (item.kuota !== undefined && item.kuota !== null && item.kuota !== "") {
+    } else if (
+      item.kuota !== undefined &&
+      item.kuota !== null &&
+      item.kuota !== ""
+    ) {
       const kuota = Number(item.kuota);
       const terisi = Number(item.terisi ?? item.jumlah ?? item.pendaftar ?? 0);
       if (Number.isFinite(kuota) && kuota > 0 && Number.isFinite(terisi)) {
@@ -365,7 +424,8 @@
   }
 
   function isCurrentStudentChoice(sesi, id) {
-    if (!state.selectedStudent || !state.selectedStudent.infoPilihan) return false;
+    if (!state.selectedStudent || !state.selectedStudent.infoPilihan)
+      return false;
     const info = state.selectedStudent.infoPilihan;
     return sesi === "PAGI" ? info.idPagi === id : info.idSiang === id;
   }
@@ -380,7 +440,8 @@
     };
     const start = toMinutes(matches[0]);
     const end = toMinutes(matches[1]);
-    if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return null;
+    if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start)
+      return null;
     return { start, end };
   }
 
@@ -446,8 +507,18 @@
 
   function renderEkskulCards() {
     if (!state.appInfo) return;
-    renderSessionGrid("grid-pagi", state.appInfo.ekskulPagi, "PAGI", state.chosenPagi);
-    renderSessionGrid("grid-siang", state.appInfo.ekskulSiang, "SIANG", state.chosenSiang);
+    renderSessionGrid(
+      "grid-pagi",
+      state.appInfo.ekskulPagi,
+      "PAGI",
+      state.chosenPagi,
+    );
+    renderSessionGrid(
+      "grid-siang",
+      state.appInfo.ekskulSiang,
+      "SIANG",
+      state.chosenSiang,
+    );
     updateSelectionSummary();
   }
 
@@ -461,10 +532,14 @@
     if (counterChips) {
       const chips = [];
       if (state.chosenPagi) {
-        chips.push(`<span class="choice-chip">Pagi: ${escapeHtml(state.chosenPagi.nama)}</span>`);
+        chips.push(
+          `<span class="choice-chip">Pagi: ${escapeHtml(state.chosenPagi.nama)}</span>`,
+        );
       }
       if (state.chosenSiang) {
-        chips.push(`<span class="choice-chip">Siang: ${escapeHtml(state.chosenSiang.nama)}</span>`);
+        chips.push(
+          `<span class="choice-chip">Siang: ${escapeHtml(state.chosenSiang.nama)}</span>`,
+        );
       }
       counterChips.innerHTML = chips.join("");
     }
@@ -487,7 +562,8 @@
 
     const saveBtn = $("btn-simpan-pilihan");
     if (saveBtn && !state.submitting) {
-      saveBtn.disabled = count === 0 || Boolean(conflictMsg) || !isRegistrationOpen();
+      saveBtn.disabled =
+        count === 0 || Boolean(conflictMsg) || !isRegistrationOpen();
     }
   }
 
@@ -496,22 +572,34 @@
     showAlert("pilihan-alert", "");
 
     const list =
-      sesi === "PAGI" ? state.appInfo.ekskulPagi || [] : state.appInfo.ekskulSiang || [];
+      sesi === "PAGI"
+        ? state.appInfo.ekskulPagi || []
+        : state.appInfo.ekskulSiang || [];
     const obj = list.find((e) => String(e.id) === String(id));
     if (!obj) return;
 
     const current = sesi === "PAGI" ? state.chosenPagi : state.chosenSiang;
-    const isUnselecting = Boolean(current && String(current.id) === String(obj.id));
+    const isUnselecting = Boolean(
+      current && String(current.id) === String(obj.id),
+    );
 
     if (!isUnselecting) {
       const { isInactive, isFull } = getEkskulQuotaInfo(obj);
       const alreadyMine = isCurrentStudentChoice(sesi, obj.id);
       if (isInactive) {
-        showAlert("pilihan-alert", `Ekskul <strong>${escapeHtml(obj.nama)}</strong> sedang nonaktif.`, "err");
+        showAlert(
+          "pilihan-alert",
+          `Ekskul <strong>${escapeHtml(obj.nama)}</strong> sedang nonaktif.`,
+          "err",
+        );
         return;
       }
       if (isFull && !alreadyMine) {
-        showAlert("pilihan-alert", `Kuota ekskul <strong>${escapeHtml(obj.nama)}</strong> sudah penuh.`, "err");
+        showAlert(
+          "pilihan-alert",
+          `Kuota ekskul <strong>${escapeHtml(obj.nama)}</strong> sudah penuh.`,
+          "err",
+        );
         return;
       }
     }
@@ -558,7 +646,9 @@
     state.activeIndex = -1;
 
     if (!results.length) {
-      renderDropdownMessage("Nama siswa tidak ditemukan. Coba ketik nama depan atau kelas.");
+      renderDropdownMessage(
+        "Nama siswa tidak ditemukan. Coba ketik nama depan atau kelas.",
+      );
       return;
     }
 
@@ -635,7 +725,9 @@
 
     if (q.length < 2) {
       state.searchResults = [];
-      renderDropdownMessage("Ketik minimal 2 huruf nama atau kelas Anda untuk mencari.");
+      renderDropdownMessage(
+        "Ketik minimal 2 huruf nama atau kelas Anda untuk mencari.",
+      );
       return;
     }
 
@@ -648,7 +740,9 @@
       renderDropdownResults(results);
     } catch (err) {
       if (seq !== state.searchSeq) return;
-      renderDropdownMessage(err.message || "Gagal memuat daftar siswa. Coba lagi.");
+      renderDropdownMessage(
+        err.message || "Gagal memuat daftar siswa. Coba lagi.",
+      );
     }
   }
 
@@ -670,7 +764,9 @@
     const classEl = $("preview-student-class");
     if (nameEl) nameEl.textContent = student.nama || "-";
     if (classEl) {
-      classEl.textContent = student.kelas ? `Kelas ${student.kelas}` : "Siswa Terdaftar";
+      classEl.textContent = student.kelas
+        ? `Kelas ${student.kelas}`
+        : "Siswa Terdaftar";
     }
     card.classList.remove("hidden");
   }
@@ -699,7 +795,9 @@
     if (!isRegistrationOpen()) {
       showAlert(
         "nama-alert",
-        (state.appInfo && state.appInfo.status && state.appInfo.status.reason) ||
+        (state.appInfo &&
+          state.appInfo.status &&
+          state.appInfo.status.reason) ||
           "Pendaftaran saat ini sedang ditutup.",
         "err",
       );
@@ -716,7 +814,8 @@
     const namaEl = $("siswa-nama");
     const metaEl = $("siswa-meta");
     if (namaEl) namaEl.textContent = s.nama || "Siswa";
-    if (metaEl) metaEl.textContent = s.kelas ? `Kelas ${s.kelas}` : "Siswa Terdaftar";
+    if (metaEl)
+      metaEl.textContent = s.kelas ? `Kelas ${s.kelas}` : "Siswa Terdaftar";
 
     const existingBanner = $("existing-choice-banner");
     if (s.sudahMemilih && s.infoPilihan && state.appInfo) {
@@ -724,11 +823,14 @@
       const siangList = state.appInfo.ekskulSiang || [];
       if (s.infoPilihan.idPagi) {
         state.chosenPagi =
-          pagiList.find((e) => String(e.id) === String(s.infoPilihan.idPagi)) || null;
+          pagiList.find((e) => String(e.id) === String(s.infoPilihan.idPagi)) ||
+          null;
       }
       if (s.infoPilihan.idSiang) {
         state.chosenSiang =
-          siangList.find((e) => String(e.id) === String(s.infoPilihan.idSiang)) || null;
+          siangList.find(
+            (e) => String(e.id) === String(s.infoPilihan.idSiang),
+          ) || null;
       }
       if (existingBanner) {
         existingBanner.innerHTML =
@@ -752,12 +854,20 @@
 
     if (!state.selectedStudent) {
       goStep(1);
-      showAlert("nama-alert", "Silakan pilih nama siswa terlebih dahulu.", "err");
+      showAlert(
+        "nama-alert",
+        "Silakan pilih nama siswa terlebih dahulu.",
+        "err",
+      );
       return;
     }
 
     if (!state.chosenPagi && !state.chosenSiang) {
-      showAlert("pilihan-alert", "Silakan pilih minimal 1 ekstrakurikuler (Sesi Pagi atau Sesi Siang).", "err");
+      showAlert(
+        "pilihan-alert",
+        "Silakan pilih minimal 1 ekstrakurikuler (Sesi Pagi atau Sesi Siang).",
+        "err",
+      );
       return;
     }
 
@@ -783,13 +893,17 @@
       });
 
       if (!res || res.ok === false) {
-        throw new Error((res && res.message) || "Gagal menyimpan pilihan. Silakan coba lagi.");
+        throw new Error(
+          (res && res.message) || "Gagal menyimpan pilihan. Silakan coba lagi.",
+        );
       }
 
-      const t = res.transaksi || {};
+      const t = res.bukti || {};
       const badgeEl = $("bukti-badge");
       if (badgeEl) {
-        badgeEl.textContent = res.isReplacement ? "PILIHAN DIPERBARUI" : "BERHASIL DISIMPAN";
+        badgeEl.textContent = res.isReplacement
+          ? "PILIHAN DIPERBARUI"
+          : "BERHASIL DISIMPAN";
         badgeEl.className = "status-pill pill-green";
       }
 
@@ -801,11 +915,19 @@
       }
 
       const rows = [
-        t.idTransaksi ? ["No. Transaksi", t.idTransaksi] : null,
+        t.idBukti ? ["No. Bukti", t.idBukti] : null,
         ["Nama Siswa", t.nama || state.selectedStudent.nama || "-"],
         ["Kelas", t.kelas || state.selectedStudent.kelas || "-"],
-        ["Sesi Pagi", t.pagi || (state.chosenPagi ? state.chosenPagi.nama : "Tidak memilih")],
-        ["Sesi Siang", t.siang || (state.chosenSiang ? state.chosenSiang.nama : "Tidak memilih")],
+        [
+          "Sesi Pagi",
+          t.pagi ||
+            (state.chosenPagi ? state.chosenPagi.nama : "Tidak memilih"),
+        ],
+        [
+          "Sesi Siang",
+          t.siang ||
+            (state.chosenSiang ? state.chosenSiang.nama : "Tidak memilih"),
+        ],
         ["Waktu Kirim", t.waktu || new Date().toLocaleString("id-ID") + " WIB"],
       ].filter(Boolean);
 
@@ -825,7 +947,11 @@
 
       goStep(3);
     } catch (err) {
-      showAlert("pilihan-alert", escapeHtml(err.message || "Koneksi terputus. Silakan coba lagi."), "err");
+      showAlert(
+        "pilihan-alert",
+        escapeHtml(err.message || "Koneksi terputus. Silakan coba lagi."),
+        "err",
+      );
     } finally {
       state.submitting = false;
       hideLoader();
@@ -863,7 +989,9 @@
     try {
       const json = await apiGet({ action: "info" });
       if (!json || !json.ok || !json.data) {
-        throw new Error((json && json.message) || "Data aplikasi tidak tersedia.");
+        throw new Error(
+          (json && json.message) || "Data aplikasi tidak tersedia.",
+        );
       }
       state.appInfo = json.data;
       renderHeaderInfo(state.appInfo);
@@ -876,7 +1004,10 @@
       }
       showAlert(
         "closed-alert",
-        escapeHtml(err.message || "Gagal memuat data dari server API. Silakan muat ulang halaman."),
+        escapeHtml(
+          err.message ||
+            "Gagal memuat data dari server API. Silakan muat ulang halaman.",
+        ),
         "err",
       );
     } finally {
@@ -915,7 +1046,10 @@
           e.preventDefault();
           highlightActiveOption(state.activeIndex - 1);
         } else if (e.key === "Enter") {
-          if (state.activeIndex >= 0 && state.searchResults[state.activeIndex]) {
+          if (
+            state.activeIndex >= 0 &&
+            state.searchResults[state.activeIndex]
+          ) {
             e.preventDefault();
             pickStudent(state.searchResults[state.activeIndex]);
           }
@@ -976,7 +1110,8 @@
     if (btnGantiNama) btnGantiNama.addEventListener("click", () => goStep(1));
 
     const btnKembaliNama = $("btn-kembali-nama");
-    if (btnKembaliNama) btnKembaliNama.addEventListener("click", () => goStep(1));
+    if (btnKembaliNama)
+      btnKembaliNama.addEventListener("click", () => goStep(1));
 
     const btnSimpan = $("btn-simpan-pilihan");
     if (btnSimpan) btnSimpan.addEventListener("click", simpanPilihan);

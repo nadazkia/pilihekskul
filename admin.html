@@ -24,7 +24,11 @@
       <h3 style="margin-bottom:8px;">Masuk Admin</h3>
       <input id="admin-pin-input" class="input" type="password" placeholder="Masukkan PIN Admin">
       <div id="admin-login-err" class="alert alert-err hidden" style="margin-top:10px;"></div>
-      <div class="btn-row"><button class="btn btn-primary" onclick="adminLogin()">MASUK</button></div>
+      <div class="btn-row">
+        <!-- <button class="btn btn-primary" onclick="adminLogin()">MASUK</button> -->
+      <button class="btn btn-primary" type="button" onclick="adminLogin(document.getElementById('admin-pin-input').value)">Masuk</button>
+
+      </div>
     </div>
 
     <div id="admin-app" class="hidden">

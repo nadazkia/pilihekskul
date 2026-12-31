@@ -211,17 +211,27 @@
 
   async function adminLogin(pinOverride) {
     const rawOverride =
-    pinOverride && typeof pinOverride === 'object' ? '' : pinOverride;
-
+      pinOverride && typeof pinOverride === "object" ? "" : pinOverride;
     const pinEl =
-      byId('admin-pin-input','adminPinInput', 'pinInput', 'pin', 'adminPin', 'inputPin', 'pinCode') ||
-      document.querySelector('#adminLoginForm input, #loginForm input, input[type="password"]');
+      document.getElementById("admin-pin-input") ||
+      byId(
+        "adminPinInput",
+        "pinInput",
+        "pin",
+        "adminPin",
+        "inputPin",
+        "pinCode",
+      ) ||
+      document.querySelector(
+        '#adminLoginForm input, #loginForm input, input[type="password"]',
+      );
 
-    const pin = String(rawOverride ?? (pinEl && pinEl.value) ?? '').trim();
+    const pin = String(rawOverride ?? (pinEl && pinEl.value) ?? "").trim();
     if (!pin) {
-      notify('Masukkan PIN admin terlebih dahulu.', true);
+      notify("Masukkan PIN admin terlebih dahulu.", true);
       if (pinEl) pinEl.focus();
       return false;
+    }
 
     setBusy(true);
     try {

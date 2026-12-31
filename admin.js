@@ -31,7 +31,7 @@
       .replace(/'/g, "&#39;");
 
   const notify = (msg, isError = false) => {
-    const el = byId("adminToast", "toast", "alertBox");
+    const el = byId("admin-toast", "adminToast", "toast", "alertBox");
     if (el) {
       el.textContent = msg;
       el.classList.remove("hidden", "error", "success");
@@ -42,7 +42,7 @@
   };
 
   const setBusy = (busy) => {
-    const loader = byId("adminLoader", "loader");
+    const loader = byId("admin-loader", "adminLoader", "loader");
     if (loader) loader.classList.toggle("hidden", !busy);
     document.querySelectorAll("button[data-admin-action]").forEach((b) => {
       b.disabled = busy;
@@ -67,8 +67,18 @@
   };
 
   const setLoggedInView = (loggedIn) => {
-    const loginEl = byId("loginSection", "adminLoginCard", "loginBox");
-    const dashEl = byId("dashboardSection", "adminDashboard", "dashboardBox");
+    const loginEl = byId(
+      "login-section",
+      "loginSection",
+      "adminLoginCard",
+      "loginBox",
+    );
+    const dashEl = byId(
+      "dashboard-section",
+      "dashboardSection",
+      "adminDashboard",
+      "dashboardBox",
+    );
     if (loginEl) loginEl.classList.toggle("hidden", loggedIn);
     if (dashEl) dashEl.classList.toggle("hidden", !loggedIn);
   };
@@ -213,8 +223,8 @@
     const rawOverride =
       pinOverride && typeof pinOverride === "object" ? "" : pinOverride;
     const pinEl =
-      document.getElementById("admin-pin-input") ||
       byId(
+        "admin-pin-input",
         "adminPinInput",
         "pinInput",
         "pin",
@@ -225,8 +235,8 @@
       document.querySelector(
         '#adminLoginForm input, #loginForm input, input[type="password"]',
       );
-
     const pin = String(rawOverride ?? (pinEl && pinEl.value) ?? "").trim();
+
     if (!pin) {
       notify("Masukkan PIN admin terlebih dahulu.", true);
       if (pinEl) pinEl.focus();

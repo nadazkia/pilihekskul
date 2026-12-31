@@ -837,6 +837,26 @@ body.app-theme-blue {
   border-color: var(--ok-border);
 }
 
+.commitment-check.is-invalid {
+  background: var(--err-bg);
+  border-color: var(--err-border);
+  box-shadow: 0 0 0 3px rgba(166, 27, 27, 0.14);
+  animation: commitShake 0.35s ease;
+}
+
+@keyframes commitShake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-5px);
+  }
+  75% {
+    transform: translateX(5px);
+  }
+}
+
 .commitment-checkbox {
   width: 20px;
   height: 20px;

@@ -342,8 +342,7 @@
           ? `${studentName} • Kelas ${studentClass}`
           : studentName;
         studentEl.classList.remove("hidden");
-      } else {
-        studentEl.textContent = "";
+      } else if (!studentEl.textContent.trim()) {
         studentEl.classList.add("hidden");
       }
     }
@@ -632,22 +631,15 @@
     const agreeCb = $("agree-commitment");
     const commitBox = $("commitment-box");
     const committed = Boolean(agreeCb && agreeCb.checked);
-    // const commitHint = $("commitment-hint");
-    if (commitBox) commitBox.classList.toggle("is-checked", committed);
-    // if (commitHint) {
-    //   commitHint.classList.toggle(
-    //     "hidden",
-    //     !(count > 0 && !conflictMsg && isRegistrationOpen() && !committed),
-    //   );
-    // }
+    if (commitBox) {
+      commitBox.classList.toggle("is-checked", committed);
+      if (committed) commitBox.classList.remove("is-invalid");
+    }
 
     const saveBtn = $("btn-simpan-pilihan");
     if (saveBtn && !state.submitting) {
       saveBtn.disabled =
-        count === 0 ||
-        Boolean(conflictMsg) ||
-        !isRegistrationOpen() ||
-        !committed;
+        count === 0 || Boolean(conflictMsg) || !isRegistrationOpen();
     }
   }
 
@@ -965,11 +957,18 @@
 
     const agreeCb = $("agree-commitment");
     if (!agreeCb || !agreeCb.checked) {
-      showAlert(
-        "pilihan-alert",
-        "Silakan baca dan centang pernyataan komitmen terlebih dahulu sebelum menyimpan pilihan.",
-        "warn",
-      );
+      const msg =
+        "Silakan baca dan centang pernyataan komitmen terlebih dahulu sebelum menyimpan pilihan.";
+      const commitBox = $("commitment-box");
+      if (commitBox) {
+        commitBox.classList.remove("is-invalid");
+        // Trigger ulang animasi getar jika tombol ditekan berulang
+        void commitBox.offsetWidth;
+        commitBox.classList.add("is-invalid");
+        commitBox.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+      showAlert("pilihan-alert", msg, "err");
+      alert(msg);
       if (agreeCb) agreeCb.focus();
       return;
     }
@@ -1246,10 +1245,19 @@
     const btnSelesai = $("btn-selesai");
     if (btnSelesai) btnSelesai.addEventListener("click", finishSelection);
 
+    const btnKembaliBukti = $("btn-kembali-bukti");
+    if (btnKembaliBukti) {
+      btnKembaliBukti.addEventListener("click", () => goStep(3));
+    }
+
     const agreeCb = $("agree-commitment");
     if (agreeCb) {
       agreeCb.addEventListener("change", () => {
         showAlert("pilihan-alert", "");
+        const commitBox = $("commitment-box");
+        if (commitBox && agreeCb.checked) {
+          commitBox.classList.remove("is-invalid");
+        }
         updateSelectionSummary();
       });
     }
